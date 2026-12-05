@@ -6,17 +6,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
-    "README.md", "standards/ASDS-001.md", "standards/ASDS-002-document-catalog.md",
+    "README.md",
+    "standards/ASDS-001.md", "standards/ASDS-002-document-catalog.md",
     "standards/ASDS-003-agent-execution.md", "standards/ASDS-004-document-generation.md",
     "standards/ASDS-005-validation-ci.md", "standards/ASDS-006-document-orchestration.md",
-    "skills/tasds/SKILL.md", "scripts/generate.py", "scripts/orchestrate.py",
-    "scripts/validate.py", "tests/test_generator.py", "tests/test_orchestrate.py",
+    "standards/ASDS-007-agent-execution.md",
+    "skills/tasds/SKILL.md", "skills/tasds/agent-roles.json",
+    "scripts/generate.py", "scripts/orchestrate.py", "scripts/engine.py", "scripts/validate.py",
+    "tests/test_generator.py", "tests/test_orchestrate.py", "tests/test_engine.py",
+    "schemas/task.schema.json", "schemas/evidence.schema.json",
     "templates/PROJECT-CONTEXT.md", "templates/PRD.md", "templates/TASK.md",
     "templates/TEST-PLAN.md", "templates/TRACEABILITY-MATRIX.md", "templates/ADR.md",
     "templates/architecture/functional-architecture.md",
     "templates/architecture/technical-architecture.md", "templates/ux/ui-ux-spec.md",
     "templates/data/data-model.md", "templates/api/api-contract.md",
     "templates/quality/security-nfr.md", "templates/engineering/code-review-release.md",
+    "templates/engineering/task-contract.md", "templates/engineering/execution-evidence.md",
     "templates/acceptance/acceptance-matrix.md", ".github/workflows/quality.yml",
     "examples/sample-project/project.json",
     "examples/sample-project/traceability-demo/PRD.md",
@@ -24,11 +29,13 @@ REQUIRED = [
     "examples/sample-project/traceability-demo/tasks/TASK-001.md",
     "examples/sample-project/traceability-demo/tests/TEST-001.md",
     "examples/sample-project/traceability-demo/acceptance/acceptance-matrix.md",
+    "examples/sample-project/traceability-demo/.tasds/tasks/TASK-001.json",
+    "examples/sample-project/traceability-demo/.tasds/tasks/TASK-002.json",
 ]
-REQUIRED_SKILL_MODES = ("项目初始化", "已有项目规范化", "文档编排", "功能开发准备", "自主开发", "验收交付")
+SKILL_MODES = ("项目初始化", "已有项目规范化", "文档编排", "功能开发准备", "自主开发", "验收交付")
 
 
-def validate_repository() -> list[str]:
+def validate_repository():
     errors = []
     for rel in REQUIRED:
         path = ROOT / rel
@@ -48,14 +55,17 @@ def validate_repository() -> list[str]:
     skill_path = ROOT / "skills/tasds/SKILL.md"
     if skill_path.exists():
         skill = skill_path.read_text(encoding="utf-8")
-        for mode in REQUIRED_SKILL_MODES:
+        for mode in SKILL_MODES:
             if mode not in skill:
                 errors.append(f"Skill 缺少工作模式：{mode}")
-        if "scripts/generate.py" not in skill or "scripts/orchestrate.py" not in skill:
-            errors.append("Skill 未说明文档生成器和追踪审计器的使用方式")
+        for entry in ("scripts/generate.py", "scripts/orchestrate.py", "scripts/engine.py"):
+            if entry not in skill:
+                errors.append(f"Skill 未说明工具：{entry}")
 
-    for rel in ("scripts/generate.py", "scripts/orchestrate.py", "scripts/validate.py",
-                "tests/test_generator.py", "tests/test_orchestrate.py"):
+    python_files = ("scripts/generate.py", "scripts/orchestrate.py", "scripts/engine.py",
+                    "scripts/validate.py", "tests/test_generator.py", "tests/test_orchestrate.py",
+                    "tests/test_engine.py")
+    for rel in python_files:
         path = ROOT / rel
         if path.exists():
             try:
@@ -63,16 +73,27 @@ def validate_repository() -> list[str]:
             except SyntaxError as exc:
                 errors.append(f"Python 语法错误：{rel}:{exc.lineno} {exc.msg}")
 
+    for rel in ("skills/tasds/agent-roles.json", "schemas/task.schema.json", "schemas/evidence.schema.json",
+                "examples/sample-project/project.json",
+                "examples/sample-project/traceability-demo/.tasds/tasks/TASK-001.json",
+                "examples/sample-project/traceability-demo/.tasds/tasks/TASK-002.json"):
+        path = ROOT / rel
+        if path.exists():
+            try:
+                json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                errors.append(f"JSON 文件无效：{rel}: {exc}")
+
     for folder in (ROOT / "standards", ROOT / "templates", ROOT / "skills"):
         if folder.exists():
             for path in folder.rglob("*.md"):
                 body = path.read_text(encoding="utf-8")
-                if re.search(r"(?m)^<<<<<<< |^=======\s*$|^>>>>>>> ", body):
+                if re.search(r"(?m)^<<<<<<< |^=======\\s*$|^>>>>>>> ", body):
                     errors.append(f"发现 Git 冲突标记：{path.relative_to(ROOT)}")
     return errors
 
 
-def validate_project(project_dir: Path) -> list[str]:
+def validate_project(project_dir):
     errors = []
     project_dir = project_dir.expanduser().resolve()
     manifest_path = project_dir / ".tasds-manifest.json"
@@ -91,11 +112,8 @@ def validate_project(project_dir: Path) -> list[str]:
         if not isinstance(project.get(key), str) or not project[key].strip():
             errors.append(f"manifest 缺少有效项目字段：{key}")
     files = manifest.get("files")
-    if not isinstance(files, list) or not files:
-        errors.append("manifest 的 files 必须为非空数组")
-        return errors
-    if not all(isinstance(rel, str) for rel in files):
-        errors.append("manifest 的 files 必须全部为字符串路径")
+    if not isinstance(files, list) or not files or not all(isinstance(x, str) for x in files):
+        errors.append("manifest 的 files 必须为非空字符串数组")
         return errors
     if len(files) != len(set(files)):
         errors.append("manifest 的 files 不应包含重复路径")
@@ -112,9 +130,9 @@ def validate_project(project_dir: Path) -> list[str]:
     return errors
 
 
-def main() -> int:
+def main():
     parser = argparse.ArgumentParser(description="Validate TASDS repository or generated docs.")
-    parser.add_argument("--project-dir", type=Path, help="校验已生成的 TASDS 项目文档目录")
+    parser.add_argument("--project-dir", type=Path)
     args = parser.parse_args()
     errors = validate_project(args.project_dir) if args.project_dir else validate_repository()
     if errors:

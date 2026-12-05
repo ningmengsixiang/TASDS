@@ -1,0 +1,14 @@
+{
+  "task_id": "TASK-001",
+  "title": "实现工单创建",
+  "requirement_ids": ["REQ-001"],
+  "owner_role": "backend",
+  "depends_on": [],
+  "allowed_paths": ["src/tickets/create/**", "tests/tickets/create/**"],
+  "forbidden_paths": ["src/tickets/create/secrets/**"],
+  "acceptance_criteria": ["AC-001", "AC-002"],
+  "tests": [
+    {"test_id": "TEST-001", "command": "pytest tests/tickets/create/test_create.py", "required": true},
+    {"test_id": "TEST-002", "command": "pytest tests/tickets/create/test_validation.py", "required": true}
+  ]
+}

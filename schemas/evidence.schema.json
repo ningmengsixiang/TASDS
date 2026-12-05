@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Task Execution Evidence",
+  "type": "object",
+  "required": ["task_id", "branch", "commit_sha", "changed_files", "review", "test_runs", "acceptance"],
+  "properties": {
+    "task_id": {"type": "string", "pattern": "^TASK-[0-9]{3,}$"},
+    "branch": {"type": "string", "minLength": 1, "not": {"enum": ["main", "master"]}},
+    "commit_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{7,40}$"},
+    "pull_request_url": {"type": "string", "format": "uri"},
+    "changed_files": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "review": {"type": "object", "required": ["status", "reviewer", "evidence_uri"], "properties": {"status": {"enum": ["approved", "changes_requested", "not_reviewed"]}, "reviewer": {"type": "string"}, "evidence_uri": {"type": "string"}, "findings": {"type": "array"}}},
+    "test_runs": {"type": "array"},
+    "acceptance": {"type": "array"}
+  }
+}

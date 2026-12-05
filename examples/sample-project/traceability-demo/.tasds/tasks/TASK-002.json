@@ -1,0 +1,14 @@
+{
+  "task_id": "TASK-002",
+  "title": "实现工单授权查询",
+  "requirement_ids": ["REQ-002"],
+  "owner_role": "backend",
+  "depends_on": ["TASK-001"],
+  "allowed_paths": ["src/tickets/query/**", "tests/tickets/query/**"],
+  "forbidden_paths": ["src/tickets/query/secrets/**"],
+  "acceptance_criteria": ["AC-003", "AC-004"],
+  "tests": [
+    {"test_id": "TEST-003", "command": "pytest tests/tickets/query/test_authorized_query.py", "required": true},
+    {"test_id": "TEST-004", "command": "pytest tests/tickets/query/test_forbidden_query.py", "required": true}
+  ]
+}
