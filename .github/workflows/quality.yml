@@ -26,3 +26,5 @@ jobs:
         run: python scripts/generate.py --config examples/sample-project/project.json --output /tmp/tasds-sample
       - name: Validate generated pack
         run: python scripts/validate.py --project-dir /tmp/tasds-sample
+      - name: Audit sample traceability through G3
+        run: python scripts/orchestrate.py audit --project-dir examples/sample-project/traceability-demo --gate G3
