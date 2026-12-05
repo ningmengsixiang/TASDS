@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Quality and Observability Report",
+  "type": "object",
+  "required": ["report_version", "project_dir", "task_count", "overall_evidence_maturity_score", "score_label", "project_risk", "gates", "tasks", "telemetry", "events", "repair_items", "limitations"],
+  "properties": {
+    "report_version": {"const": "1.0"},
+    "project_dir": {"type": "string"},
+    "task_count": {"type": "integer", "minimum": 0},
+    "overall_evidence_maturity_score": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+    "score_label": {"const": "evidence_maturity_not_code_quality"},
+    "project_risk": {"enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL", "UNKNOWN"]},
+    "gates": {"type": "object"},
+    "tasks": {"type": "array"},
+    "telemetry": {"type": "object"},
+    "events": {"type": "object"},
+    "repair_items": {"type": "array"},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

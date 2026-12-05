@@ -24,6 +24,8 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Check Runtime CLI
         run: python scripts/runtime.py --help
+      - name: Run quality and observability report against sample project
+        run: python scripts/quality.py report --project-dir examples/sample-project/traceability-demo
       - name: Generate sample documentation pack
         run: python scripts/generate.py --config examples/sample-project/project.json --output /tmp/tasds-sample
       - name: Validate generated pack

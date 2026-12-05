@@ -67,7 +67,9 @@ class RuntimeTests(unittest.TestCase):
             "'review':{'status':'approved','reviewer':'independent-reviewer',"
             "'evidence_uri':'https://example.test/review/1','findings':[]},"
             "'test_runs':[{'test_id':'TEST-001','status':'passed','evidence_uri':'https://example.test/test/1'}],"
-            "'acceptance':[{'criterion_id':'AC-001','status':'passed','evidence_uri':'https://example.test/acceptance/1'}]"
+            "'acceptance':[{'criterion_id':'AC-001','status':'passed','evidence_uri':'https://example.test/acceptance/1'}],"
+            "'telemetry':{'provider':'test-provider','model':'test-model','prompt_tokens':120,"
+            "'completion_tokens':30,'total_tokens':150,'cost_usd':0.004,'duration_ms':950}"
             "}))\n",
             encoding="utf-8",
         )
@@ -112,7 +114,12 @@ class RuntimeTests(unittest.TestCase):
         evidence = runtime.read_json(runtime.paths(self.root)["evidence"] / "TASK-001.json")
         self.assertEqual(evidence["commit_sha"], result["commit_sha"])
         self.assertEqual(evidence["branch"], "tasds/TASK-001")
+        self.assertEqual(evidence["telemetry"]["total_tokens"], 150)
         self.assertTrue(Path(result["workspace"]).exists())
+        event_lines = runtime.paths(self.root)["events"].read_text(encoding="utf-8").splitlines()
+        event_types = [json.loads(line)["event_type"] for line in event_lines]
+        self.assertIn("task.started", event_types)
+        self.assertIn("task.completed", event_types)
 
     def test_uncommitted_primary_changes_block_execution(self):
         runtime.prepare(self.root)
@@ -143,6 +150,14 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual(runtime.adapter_response(json.dumps(valid), "TASK-001")["status"], "succeeded")
         with self.assertRaises(ValueError):
             runtime.adapter_response(json.dumps(valid), "TASK-002")
+
+    def test_telemetry_rejects_invalid_cost_and_token_totals(self):
+        with self.assertRaisesRegex(ValueError, "cost_usd"):
+            runtime.validate_telemetry({"cost_usd": -0.01})
+        with self.assertRaisesRegex(ValueError, "total_tokens"):
+            runtime.validate_telemetry({
+                "prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 99,
+            })
 
     def test_config_rejects_untrusted_environment_variable_names(self):
         config = runtime.read_json(runtime.paths(self.root)["config"])

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Runtime Event",
+  "type": "object",
+  "required": ["event_id", "timestamp", "event_type"],
+  "properties": {
+    "event_id": {"type": "string", "format": "uuid"},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "event_type": {"enum": ["runtime.initialized", "runtime.prepared", "task.dry_run", "task.started", "task.completed", "task.failed"]},
+    "task_id": {"type": "string", "pattern": "^TASK-[0-9]{3,}$"},
+    "status": {"type": "string"},
+    "branch": {"type": "string"},
+    "base_commit": {"type": "string", "pattern": "^[0-9a-fA-F]{7,40}$"},
+    "commit_sha": {"type": "string", "pattern": "^[0-9a-fA-F]{7,40}$"},
+    "changed_files_count": {"type": "integer", "minimum": 0},
+    "task_count": {"type": "integer", "minimum": 0},
+    "duration_seconds": {"type": "number", "minimum": 0},
+    "g4_status": {"enum": ["PASS", "BLOCKED"]},
+    "g5_status": {"enum": ["PASS", "BLOCKED"]},
+    "failure_type": {"type": "string"},
+    "telemetry": {"$ref": "adapter-response.schema.json#/properties/telemetry"}
+  },
+  "additionalProperties": false
+}

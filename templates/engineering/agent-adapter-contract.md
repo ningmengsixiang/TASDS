@@ -47,11 +47,22 @@ The actual \`task\` value is the complete validated TASK contract, not the abbre
   ],
   "acceptance": [
     {"criterion_id": "AC-001", "status": "passed", "evidence_uri": "https://ci.example/acceptance/123"}
-  ]
+  ],
+  "telemetry": {
+    "provider": "provider-name",
+    "model": "model-name",
+    "prompt_tokens": 12000,
+    "completion_tokens": 3000,
+    "total_tokens": 15000,
+    "cost_usd": 0.025,
+    "duration_ms": 12500
+  }
 }
 ~~~
 
 Allowed test/acceptance statuses are \`passed\`, \`failed\`, and \`not_run\`. Only \`passed\` plus a non-empty evidence URI can satisfy G5. Review must be approved and unresolved findings must be absent for G4.
+
+Telemetry is optional. If reported, use non-negative numeric values and include only the documented fields. Token counts and cost are adapter-reported estimates/measurements; Runtime validates their shape, not the provider invoice. Do not include API keys, account identifiers, prompts, raw transcripts, or personal data in telemetry.
 
 ## 5. Adapter obligations
 

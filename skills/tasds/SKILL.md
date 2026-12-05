@@ -141,6 +141,19 @@ G5 检查：每项必需 TEST 的真实运行状态和证据，以及每条 AC �
 
 引擎只核验结构化证据和声明路径，不自行读取远端 Git diff、运行测试、验证 URL 内容或确认审查者身份。报告 G4/G5 PASS 时，必须同时完成真实 CI、代码内容和语义复核。
 
+### Runtime 质量观测与修复
+
+任务运行后执行：
+
+~~~bash
+python3 scripts/quality.py report --project-dir .
+python3 scripts/quality.py report --project-dir . --strict
+~~~
+
+检查 QUALITY-REPORT.md、QUALITY-REPAIR-PLAN.md 和 .tasds/quality-report.json。关注 TASK 风险、G4/G5 阻塞、测试和 AC 证据覆盖、Token/成本与耗时。适配器未上报的 telemetry 必须显示未知，不得当作零消耗。
+
+交付证据成熟度指数由 G4（25）、G5（25）、必需测试（20）、AC 验收（15）、审查证据（15）组成。该指数不代表代码内在质量；高风险和严重路径越界必须先修复，修复动作需由负责人确认，不自动修改 TASK 或代码。风险与评分局限见 standards/ASDS-009-quality-observability.md。
+
 ## Phase G — 语义评审、G6 与发布
 
 报告 G0-G6 时区分自动检查、Agent 语义检查和人工批准。G4/G5 未通过不得标记 DONE；G6 只有授权人逐次批准后才能发布。生产部署、数据迁移、权限扩张、强推、删除或费用操作不得由普通任务默认授权。

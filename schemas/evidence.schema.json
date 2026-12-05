@@ -11,6 +11,19 @@
     "changed_files": {"type": "array", "minItems": 1, "items": {"type": "string"}},
     "review": {"type": "object", "required": ["status", "reviewer", "evidence_uri"], "properties": {"status": {"enum": ["approved", "changes_requested", "not_reviewed"]}, "reviewer": {"type": "string"}, "evidence_uri": {"type": "string"}, "findings": {"type": "array"}}},
     "test_runs": {"type": "array"},
-    "acceptance": {"type": "array"}
+    "acceptance": {"type": "array"},
+    "telemetry": {
+      "type": "object",
+      "properties": {
+        "provider": {"type": "string", "maxLength": 100},
+        "model": {"type": "string", "maxLength": 100},
+        "prompt_tokens": {"type": "integer", "minimum": 0},
+        "completion_tokens": {"type": "integer", "minimum": 0},
+        "total_tokens": {"type": "integer", "minimum": 0},
+        "cost_usd": {"type": "number", "minimum": 0},
+        "duration_ms": {"type": "number", "minimum": 0}
+      },
+      "additionalProperties": false
+    }
   }
 }

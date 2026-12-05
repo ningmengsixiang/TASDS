@@ -5,10 +5,13 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import subprocess
 import sys
+import time
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,6 +37,7 @@ def paths(root):
         "manifest": runtime / "dispatch-manifest.json",
         "lock": runtime / "runtime.lock",
         "logs": runtime / "logs",
+        "events": runtime / "events.jsonl",
         "evidence": base / "evidence",
     }
 
@@ -50,6 +54,62 @@ def write_json(path, value):
     temp = path.with_suffix(path.suffix + ".tmp")
     temp.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     os.replace(temp, path)
+
+
+def emit_event(root, event_type, task_id=None, **fields):
+    """Append privacy-minimized events; never persist prompts, stdout, env, or secrets."""
+    allowed = {
+        "status", "branch", "base_commit", "commit_sha", "changed_files_count",
+        "task_count", "duration_seconds", "g4_status", "g5_status", "failure_type", "telemetry",
+    }
+    event = {"event_id": str(uuid.uuid4()), "timestamp": now(), "event_type": event_type}
+    if task_id:
+        event["task_id"] = task_id
+    for key, value in fields.items():
+        if key in allowed and value is not None:
+            event[key] = value
+    target = paths(root)["events"]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(event, ensure_ascii=False, allow_nan=False) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    return event
+
+
+def validate_telemetry(value):
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("Adapter telemetry must be a JSON object")
+    allowed = {"provider", "model", "prompt_tokens", "completion_tokens", "total_tokens", "cost_usd", "duration_ms"}
+    if set(value) - allowed:
+        raise ValueError("Adapter telemetry contains unsupported fields")
+    result = {}
+    for key in ("provider", "model"):
+        if key in value:
+            item = value[key]
+            if not isinstance(item, str) or not item.strip() or len(item) > 100:
+                raise ValueError(f"telemetry.{key} must be a non-empty string up to 100 chars")
+            result[key] = item.strip()
+    for key in ("prompt_tokens", "completion_tokens", "total_tokens"):
+        if key in value:
+            item = value[key]
+            if not isinstance(item, int) or isinstance(item, bool) or item < 0:
+                raise ValueError(f"telemetry.{key} must be a non-negative integer")
+            result[key] = item
+    if "prompt_tokens" in result and "completion_tokens" in result:
+        expected = result["prompt_tokens"] + result["completion_tokens"]
+        if "total_tokens" in result and result["total_tokens"] != expected:
+            raise ValueError("telemetry.total_tokens must equal prompt_tokens + completion_tokens")
+        result.setdefault("total_tokens", expected)
+    for key in ("cost_usd", "duration_ms"):
+        if key in value:
+            item = value[key]
+            if isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item) or item < 0:
+                raise ValueError(f"telemetry.{key} must be a finite non-negative number")
+            result[key] = float(item)
+    return result
 
 
 def default_config():
@@ -70,6 +130,7 @@ def init(root):
     if cfg.exists():
         raise ValueError(f"Config already exists; refusing to overwrite: {cfg}")
     write_json(cfg, default_config())
+    emit_event(root, "runtime.initialized", status="disabled_by_default")
     return cfg
 
 
@@ -219,6 +280,7 @@ def prepare(root):
         }
         write_json(paths(root)["state"], state)
         write_json(paths(root)["manifest"], manifest)
+        emit_event(root, "runtime.prepared", status="ready", task_count=len(entries))
         return manifest
     finally:
         lock_path.unlink(missing_ok=True)
@@ -252,6 +314,9 @@ def adapter_response(raw, task_id):
         or not isinstance(data.get("acceptance"), list)
     ):
         raise ValueError("Adapter response does not match Agent Adapter Protocol 1.0")
+    telemetry = validate_telemetry(data.get("telemetry"))
+    if telemetry is not None:
+        data["telemetry"] = telemetry
     return data
 
 
@@ -320,6 +385,7 @@ def dispatch(root, task_id, execute=False, confirm=None):
         if task_state.get("status") == "succeeded":
             raise ValueError("TASK already succeeded; refusing duplicate dispatch")
         if not execute:
+            emit_event(root, "task.dry_run", task_id, status="dry_run", branch=expected_branch)
             return {
                 "mode": "dry_run", "task_id": task_id, "branch": expected_branch,
                 "workspace": expected_worktree, "confirm_required": f"RUN {task_id}",
@@ -352,11 +418,13 @@ def dispatch(root, task_id, execute=False, confirm=None):
         if git(root, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}", check=False).returncode == 0:
             raise ValueError(f"Branch already exists; refusing overwrite: {branch}")
         git(root, "worktree", "add", "-b", branch, str(worktree), base_sha)
+        started_monotonic = time.monotonic()
         task_state.update({
             "status": "running", "attempts": int(task_state.get("attempts", 0)) + 1,
             "branch": branch, "workspace": str(worktree), "base_commit": base_sha, "started_at": now(),
         })
         write_json(pp["state"], state)
+        emit_event(root, "task.started", task_id, status="running", branch=branch, base_commit=base_sha)
         try:
             response = invoke(root, worktree, task, base_sha, cfg)
             actual_branch = git(worktree, "branch", "--show-current").stdout.strip()
@@ -381,6 +449,8 @@ def dispatch(root, task_id, execute=False, confirm=None):
                 "adapter_protocol": VERSION, "adapter_summary": response.get("summary", ""),
                 "workspace": str(worktree), "base_commit": base_sha,
             }
+            if response.get("telemetry") is not None:
+                evidence["telemetry"] = response["telemetry"]
             evidence_file = pp["evidence"] / f"{task_id}.json"
             write_json(evidence_file, evidence)
             report = audit_evidence(root, tasks)
@@ -393,6 +463,13 @@ def dispatch(root, task_id, execute=False, confirm=None):
             })
             state["updated_at"] = now()
             write_json(pp["state"], state)
+            elapsed = round(time.monotonic() - started_monotonic, 3)
+            emit_event(
+                root, "task.completed", task_id, status=task_state["status"], branch=branch,
+                commit_sha=sha, changed_files_count=len(changed), duration_seconds=elapsed,
+                g4_status=row["G4"]["status"], g5_status=row["G5"]["status"],
+                telemetry=response.get("telemetry"),
+            )
             return {
                 "mode": "executed", "task_id": task_id, "status": task_state["status"],
                 "branch": branch, "commit_sha": sha, "changed_files": changed,
@@ -403,6 +480,11 @@ def dispatch(root, task_id, execute=False, confirm=None):
             task_state.update({"status": "failed", "error": str(exc), "failed_at": now()})
             state["updated_at"] = now()
             write_json(pp["state"], state)
+            emit_event(
+                root, "task.failed", task_id, status="failed",
+                duration_seconds=round(time.monotonic() - started_monotonic, 3),
+                failure_type=type(exc).__name__,
+            )
             raise
     finally:
         lock_path.unlink(missing_ok=True)
