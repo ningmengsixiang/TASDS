@@ -1,0 +1,23 @@
+{
+  "project_name": "示例工单协作平台",
+  "project_slug": "sample-ticket-platform",
+  "version": "0.1.0",
+  "description": "用于演示 TASDS 文档包生成和校验流程的示例项目",
+  "owner": "示例项目负责人（待替换）",
+  "product_type": "web-app",
+  "target_users": "客服、运营与内部管理人员",
+  "goals": [
+    "统一工单创建、分派、处理和追踪",
+    "降低跨团队协作中的信息遗漏"
+  ],
+  "scope": [
+    "工单创建与查询",
+    "状态流转与处理记录",
+    "基础角色权限"
+  ],
+  "constraints": [
+    "技术栈待项目评审确定",
+    "不得在示例配置中填写真实用户数据或凭据"
+  ],
+  "profile": "web-app"
+}
