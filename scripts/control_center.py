@@ -14,7 +14,7 @@ from orchestrate import audit_project
 from quality import build_report, load_events
 
 VERSION = "1.0"
-unused risk orderHTML = r"""<!doctype html>
+HTML = r"""<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
