@@ -10,11 +10,11 @@ REQUIRED = [
     "standards/ASDS-001.md", "standards/ASDS-002-document-catalog.md",
     "standards/ASDS-003-agent-execution.md", "standards/ASDS-004-document-generation.md",
     "standards/ASDS-005-validation-ci.md", "standards/ASDS-006-document-orchestration.md",
-    "standards/ASDS-007-agent-execution.md",
+    "standards/ASDS-007-agent-execution.md", "standards/ASDS-008-agent-runtime.md",
     "skills/tasds/SKILL.md", "skills/tasds/agent-roles.json",
-    "scripts/generate.py", "scripts/orchestrate.py", "scripts/engine.py", "scripts/validate.py",
-    "tests/test_generator.py", "tests/test_orchestrate.py", "tests/test_engine.py",
-    "schemas/task.schema.json", "schemas/evidence.schema.json",
+    "scripts/generate.py", "scripts/orchestrate.py", "scripts/engine.py", "scripts/runtime.py", "scripts/validate.py",
+    "tests/test_generator.py", "tests/test_orchestrate.py", "tests/test_engine.py", "tests/test_runtime.py",
+    "schemas/task.schema.json", "schemas/evidence.schema.json", "schemas/runtime-config.schema.json", "schemas/adapter-response.schema.json",
     "templates/PROJECT-CONTEXT.md", "templates/PRD.md", "templates/TASK.md",
     "templates/TEST-PLAN.md", "templates/TRACEABILITY-MATRIX.md", "templates/ADR.md",
     "templates/architecture/functional-architecture.md",
@@ -22,6 +22,7 @@ REQUIRED = [
     "templates/data/data-model.md", "templates/api/api-contract.md",
     "templates/quality/security-nfr.md", "templates/engineering/code-review-release.md",
     "templates/engineering/task-contract.md", "templates/engineering/execution-evidence.md",
+    "templates/engineering/agent-adapter-contract.md", "templates/engineering/runtime-config.example.json",
     "templates/acceptance/acceptance-matrix.md", ".github/workflows/quality.yml",
     "examples/sample-project/project.json",
     "examples/sample-project/traceability-demo/PRD.md",
@@ -58,13 +59,13 @@ def validate_repository():
         for mode in SKILL_MODES:
             if mode not in skill:
                 errors.append(f"Skill 缺少工作模式：{mode}")
-        for entry in ("scripts/generate.py", "scripts/orchestrate.py", "scripts/engine.py"):
+        for entry in ("scripts/generate.py", "scripts/orchestrate.py", "scripts/engine.py", "scripts/runtime.py"):
             if entry not in skill:
                 errors.append(f"Skill 未说明工具：{entry}")
 
-    python_files = ("scripts/generate.py", "scripts/orchestrate.py", "scripts/engine.py",
+    python_files = ("scripts/generate.py", "scripts/orchestrate.py", "scripts/engine.py", "scripts/runtime.py",
                     "scripts/validate.py", "tests/test_generator.py", "tests/test_orchestrate.py",
-                    "tests/test_engine.py")
+                    "tests/test_engine.py", "tests/test_runtime.py")
     for rel in python_files:
         path = ROOT / rel
         if path.exists():
@@ -74,6 +75,8 @@ def validate_repository():
                 errors.append(f"Python 语法错误：{rel}:{exc.lineno} {exc.msg}")
 
     for rel in ("skills/tasds/agent-roles.json", "schemas/task.schema.json", "schemas/evidence.schema.json",
+                "schemas/runtime-config.schema.json", "schemas/adapter-response.schema.json",
+                "templates/engineering/runtime-config.example.json",
                 "examples/sample-project/project.json",
                 "examples/sample-project/traceability-demo/.tasds/tasks/TASK-001.json",
                 "examples/sample-project/traceability-demo/.tasds/tasks/TASK-002.json"):

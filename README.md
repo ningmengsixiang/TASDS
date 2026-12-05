@@ -20,6 +20,7 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 - scripts/generate.py：项目文档包生成器
 - scripts/orchestrate.py：REQ 追踪审计和 G1-G3 结构门禁
 - scripts/engine.py：TASK 依赖规划、文件范围约束和 G4/G5 证据审计
+- scripts/runtime.py：受控 Agent Runtime、适配器调用、隔离 Git worktree 和执行证据采集
 - schemas/：任务与执行证据 JSON Schema
 - tests/：生成器、需求追踪和执行引擎单元测试
 - .github/workflows/quality.yml：GitHub Actions
@@ -81,10 +82,29 @@ python3 scripts/engine.py audit --project-dir . --gate G5
 
 G4 检查 commit、分支、修改路径和审查证据；G5 检查必需测试和 AC 验收证据。缺失或失败均会阻塞门禁。
 
+### 6. 受控 Agent Runtime（1.4.0）
+
+Runtime 默认只做 Dry-run。先初始化配置并准备任务：
+
+~~~bash
+python3 scripts/runtime.py init --project-dir .
+python3 scripts/runtime.py prepare --project-dir .
+python3 scripts/runtime.py dispatch --project-dir . --task-id TASK-001
+~~~
+
+配置 `.tasds/runtime/runtime.json` 中经过审查的适配器绝对路径和参数。默认 `execution.enabled=false`；启用后仍须逐 TASK 明确确认：
+
+~~~bash
+python3 scripts/runtime.py dispatch --project-dir . --task-id TASK-001 --execute --confirm "RUN TASK-001"
+python3 scripts/runtime.py status --project-dir .
+~~~
+
+适配器协议见 `templates/engineering/agent-adapter-contract.md`，配置示例见 `templates/engineering/runtime-config.example.json`。Runtime 创建独立 Git worktree，核对实际分支、提交、工作区干净状态和文件差异，再执行 G4/G5 审计。
+
 ## 自动化边界
 
-引擎只规划任务并校验结构化证据，不调用模型 API、不执行 TASK 中的 shell 命令、不自行拉取远端 Git diff、不验证证据 URL 内容，也不部署系统。测试需由用户授权的 Agent/CI 在项目环境实际执行。G4/G5 PASS 仍不等于 G6 发布批准。
+engine.py 只规划任务并审计证据，不调用模型 API，也不执行 TASK 中的 shell 命令。runtime.py 只调用用户明确配置的适配器；真实执行必须同时启用配置、传入 --execute 和精确确认口令。Runtime 从 Git 提取分支、commit 和 changed_files，但不会验证证据 URL 内容、证明审查者身份或替代独立 CI 测试。Git worktree 不是 OS 安全沙箱。Runtime 不自动合并、发布或部署。G4/G5 PASS 仍不等于 G6 发布批准。
 
 ## 版本
 
-当前版本：TASDS 1.3.0。新增 TASK 执行契约、专业角色目录、依赖拓扑规划、文件变更范围校验和 G4/G5 执行证据审计。
+当前版本：TASDS 1.4.0。新增受控 Agent Runtime、Adapter Protocol 1.0、逐 TASK 授权、独立 Git worktree、真实提交差异校验和 G4/G5 证据回写。

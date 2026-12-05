@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Agent Adapter Response 1.0",
+  "type": "object",
+  "required": ["protocol_version", "task_id", "status", "review", "test_runs", "acceptance"],
+  "properties": {
+    "protocol_version": {"const": "1.0"},
+    "task_id": {"type": "string", "pattern": "^TASK-[0-9]{3,}$"},
+    "status": {"const": "succeeded"},
+    "summary": {"type": "string"},
+    "review": {
+      "type": "object",
+      "required": ["status", "reviewer", "evidence_uri", "findings"],
+      "properties": {
+        "status": {"enum": ["approved", "changes_requested", "not_reviewed"]},
+        "reviewer": {"type": "string", "minLength": 1},
+        "evidence_uri": {"type": "string", "minLength": 1},
+        "findings": {"type": "array"}
+      }
+    },
+    "test_runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["test_id", "status", "evidence_uri"],
+        "properties": {
+          "test_id": {"type": "string"},
+          "status": {"enum": ["passed", "failed", "not_run"]},
+          "evidence_uri": {"type": "string"}
+        }
+      }
+    },
+    "acceptance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["criterion_id", "status", "evidence_uri"],
+        "properties": {
+          "criterion_id": {"type": "string"},
+          "status": {"enum": ["passed", "failed", "not_run"]},
+          "evidence_uri": {"type": "string"}
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

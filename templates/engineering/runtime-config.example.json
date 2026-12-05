@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "execution": {
+    "enabled": false,
+    "adapter": {
+      "executable": "/absolute/path/to/approved-adapter",
+      "args": ["--stdio"]
+    },
+    "timeout_seconds": 1800,
+    "env_allowlist": ["PATH", "HOME", "TMPDIR"]
+  },
+  "git": {
+    "base_ref": "HEAD",
+    "branch_prefix": "tasds/"
+  }
+}

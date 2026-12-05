@@ -102,7 +102,28 @@ python3 scripts/engine.py plan --project-dir .
 7. 输出执行证据到 .tasds/evidence/TASK-###.json。
 8. 审查意见修复后，重跑受影响测试并更新证据。
 
-**重要：** engine.py 不执行 TASK 中的任意命令、不访问模型 API、不做部署。命令由具备权限隔离和用户授权的 Agent/CI 执行。
+**重要：** engine.py 不执行 TASK 中的任意命令、不访问模型 API、不做部署。Agent Runtime 只调用用户明确配置并信任的适配器；适配器执行环境必须有独立权限隔离。Git worktree 不是 OS 沙箱。
+
+### TASDS Runtime 1.4.0
+
+生成默认关闭的 Runtime 配置和执行清单：
+
+~~~bash
+python3 scripts/runtime.py init --project-dir .
+python3 scripts/runtime.py prepare --project-dir .
+python3 scripts/runtime.py dispatch --project-dir . --task-id TASK-001
+~~~
+
+Dry-run 默认开启且不创建工作区。负责人审查 TASK 合同、路径、依赖和适配器后，显式设置 `execution.enabled=true`，再逐 TASK 执行：
+
+~~~bash
+python3 scripts/runtime.py dispatch --project-dir . --task-id TASK-001 --execute --confirm "RUN TASK-001"
+python3 scripts/runtime.py status --project-dir .
+~~~
+
+Runtime 通过 Adapter Protocol 1.0 向配置的绝对可执行文件发送 JSON 请求，并在独立 Git worktree 工作。Adapter 必须提交变更并回传审查、测试和 AC 验收记录。Runtime 自行提取 Git branch、commit SHA、clean 状态和文件差异，执行 TASK 路径范围校验，再调用 G4/G5 审计。协议见 `templates/engineering/agent-adapter-contract.md`。
+
+限制：Runtime 不执行 TASK 中的 `tests[].command`，不替适配器自动 commit，不证明外部测试/审查记录真实有效，不验证 evidence URI 内容。失败 worktree 和分支保留供审查，不自动清理、合并、部署或发布。依赖 TASK 的 commit 必须先集成进配置的 `base_ref`。当前为串行派发。
 
 ## Phase F — G4/G5 工程证据门禁
 
