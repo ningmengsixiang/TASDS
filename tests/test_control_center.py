@@ -98,7 +98,7 @@ class ControlCenterTests(unittest.TestCase):
         metadata.write_text(json.dumps(item), encoding="utf-8")
         rendered = control_center.render_html(control_center.build_snapshot(self.root))
         self.assertNotIn("</script><script>alert(1)", rendered)
-        self.assertIn("\\u003c/script>", rendered)
+        self.assertIn("\\u003c/script\\u003e", rendered)
 
     def test_dashboard_is_read_only_and_has_no_remote_runtime_action(self):
         rendered = control_center.render_html(control_center.build_snapshot(self.root))
