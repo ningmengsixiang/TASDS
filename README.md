@@ -11,10 +11,10 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 
 ## 仓库结构
 - `standards/`：规范正文
-- `templates/`：项目文档模板
+- `templates/`：项目文档模板（功能架构、UI/UX、SDD、数据、API、安全/NFR、审查发布、验收）
 - `skills/tasds/`：可复用 Agent Skill
 - `examples/`：示例项目材料
-- `scripts/`：轻量校验工具
+- `scripts/`：轻量校验工具（python3 scripts/validate.py）
 
 ## 快速使用
 1. 将 `skills/tasds/SKILL.md` 提供给支持 Skill/指令文件的 Agent。
@@ -22,7 +22,7 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 3. 完成需求、架构、接口、测试与验收文档后，按质量门禁进入编码。
 4. 每个任务关联需求 ID、测试证据和提交记录。
 
-## 版本
+## 校验\n\n在仓库根目录运行：python3 scripts/validate.py。该脚本仅检查模板/Skill 基础完整性，不替代 G0-G6 项目质量门禁。\n\n## 版本
 当前：TASDS 1.0.0（初始基线）。详见 `standards/ASDS-001.md`。
 
 ## License
