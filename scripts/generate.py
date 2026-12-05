@@ -98,7 +98,7 @@ def render_template(source: str, config: dict[str, Any], profile: str) -> str:
 
 def create_project_docs(config: dict[str, Any], output_dir: Path, profile: str = "standard", force: bool = False) -> list[str]:
     config = validate_config(config)
-    if profile not in PROFILES:
+    if not isinstance(profile, str) or profile not in PROFILES:
         raise ValueError(f"未知 profile：{profile}。可选值：{', '.join(PROFILES)}")
 
     output_dir = Path(output_dir).expanduser().resolve()
@@ -138,7 +138,7 @@ def create_project_docs(config: dict[str, Any], output_dir: Path, profile: str =
         rendered = render_template(raw, project, profile)
         target = output_dir / dest_rel
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(rendered, encoding="utf-8", newline="\n")
+        target.write_text(rendered, encoding="utf-8")
         written.append(dest_rel)
         index_lines.append(f"| {title} | [{dest_rel}]({dest_rel}) | 草稿 |")
 
@@ -150,7 +150,7 @@ def create_project_docs(config: dict[str, Any], output_dir: Path, profile: str =
         "请按 ASDS-001 的 G0-G6 门禁补齐内容，并维护 REQ → Design/ADR → TASK → Code/PR → TEST → Acceptance 追踪链。",
         "",
     ]
-    (output_dir / "DOCUMENT-INDEX.md").write_text("\n".join(index_lines), encoding="utf-8", newline="\n")
+    (output_dir / "DOCUMENT-INDEX.md").write_text("\n".join(index_lines), encoding="utf-8")
     written.append("DOCUMENT-INDEX.md")
 
     manifest = {
@@ -162,7 +162,6 @@ def create_project_docs(config: dict[str, Any], output_dir: Path, profile: str =
     (output_dir / ".tasds-manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
-        newline="\n",
     )
     return written + [".tasds-manifest.json"]
 

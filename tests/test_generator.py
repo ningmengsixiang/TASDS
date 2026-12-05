@@ -60,6 +60,10 @@ class GeneratorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             generate.create_project_docs(invalid, self.output, "minimal")
 
+    def test_unknown_profile_is_rejected(self):
+        with self.assertRaises(ValueError):
+            generate.create_project_docs(self.config, self.output, ["not-a-profile"])
+
     def test_api_profile_does_not_create_ui_template(self):
         files = generate.create_project_docs(self.config, self.output, "api-service")
         self.assertNotIn("ux/ui-ux-spec.md", files)

@@ -6,7 +6,6 @@ import argparse
 import ast
 import json
 import re
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,8 +54,9 @@ def validate_repository() -> list[str]:
             continue
         if not body.strip():
             errors.append(f"必需文件为空：{rel}")
-        if rel.endswith(".md") and not body.lstrip().startswith("# "):
-            errors.append(f"Markdown 文件必须以 H1 标题开头：{rel}")
+        # Skill files may start with YAML front matter; require an H1 anywhere in the document.
+        if rel.endswith(".md") and not re.search(r"(?m)^# ", body):
+            errors.append(f"Markdown 文件必须包含 H1 标题：{rel}")
 
     skill_path = ROOT / "skills/tasds/SKILL.md"
     if skill_path.exists():
@@ -95,8 +95,12 @@ def validate_project(project_dir: Path) -> list[str]:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         return [f"manifest 无法读取：{exc}"]
+    if not isinstance(manifest, dict):
+        return ["manifest 顶层必须为 JSON object"]
 
-    project = manifest.get("project", {})
+    project = manifest.get("project")
+    if not isinstance(project, dict):
+        return ["manifest 缺少 project object"]
     for key in ("project_name", "project_slug", "version"):
         if not isinstance(project.get(key), str) or not project[key].strip():
             errors.append(f"manifest 缺少有效项目字段：{key}")
@@ -104,6 +108,8 @@ def validate_project(project_dir: Path) -> list[str]:
     if not isinstance(files, list) or not files:
         errors.append("manifest 的 files 必须为非空数组")
         return errors
+    if len(files) != len(set(files)):
+        errors.append("manifest 的 files 不应包含重复路径")
     for rel in files:
         if not isinstance(rel, str):
             errors.append("manifest 文件路径必须为字符串")
