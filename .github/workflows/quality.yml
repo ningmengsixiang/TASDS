@@ -24,6 +24,8 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Check Runtime CLI
         run: python scripts/runtime.py --help
+      - name: Check Factory Orchestrator CLI
+        run: python scripts/factory.py --help
       - name: Check Control Center CLI
         run: python scripts/control_center.py --help
       - name: Build sample project Control Center

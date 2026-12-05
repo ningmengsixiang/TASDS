@@ -154,12 +154,16 @@ python3 scripts/quality.py report --project-dir . --strict
 
 交付证据成熟度指数由 G4（25）、G5（25）、必需测试（20）、AC 验收（15）、审查证据（15）组成。该指数不代表代码内在质量；高风险和严重路径越界必须先修复，修复动作需由负责人确认，不自动修改 TASK 或代码。风险与评分局限见 standards/ASDS-009-quality-observability.md。
 
+### TASDS Factory Orchestrator 1.7.0
+
+多项目工作区使用 scripts/factory.py 注册项目和 Agent，生成分配建议并由负责人审批。先运行 init、register-project、register-agent、plan；仅 RECOMMENDED 可审批，确认短语必须为 APPROVE PROJECT-ID:TASK-001。可用 report/dashboard 生成跨项目组合视图。本版不调用模型、不派发、不执行代码；证据文件存在不代表 G4/G5 通过，登记费率不代表实际成本。
+
 ### TASDS Control Center 1.6.0
 
 为负责人生成项目只读驾驶舱：
 
 ~~~bash
-python3 scripts/control_center.py build --project-dir . --output-dir artifacts/tasds-control-center
+python3 scripts/control_center.py、scripts/factory.py build --project-dir . --output-dir artifacts/tasds-control-center
 ~~~
 
 输出 `index.html` 与 `snapshot.json`。检查 G0–G6、需求追踪、TASK 状态、G4/G5、运行事件、Token/费用、风险和修复项。项目数据变化后必须重新生成，不能把静态快照当作实时状态。页面不提供 Agent 派发、Git 写入、合并、部署或数据迁移功能。G6 仍由授权人单独批准。

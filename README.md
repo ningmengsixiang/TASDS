@@ -13,7 +13,7 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 
 ## 仓库结构
 
-- standards/：TASDS 规范正文（ASDS-001 至 ASDS-010）
+- standards/：TASDS 规范正文（ASDS-001 至 ASDS-011）
 - templates/：项目上下文、PRD、架构、UX、SDD、数据/API、安全、TASK、测试、执行证据和验收模板
 - skills/tasds/SKILL.md：完整工程编排 Skill
 - skills/tasds/agent-roles.json：专业 Agent 角色目录
@@ -23,6 +23,7 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 - scripts/runtime.py：受控 Agent Runtime、适配器调用、隔离 Git worktree 和执行证据采集
 - scripts/quality.py：事件、Token/成本汇总、交付证据指数、风险分级和修复清单
 - scripts/control_center.py：项目阶段、Agent 任务、质量门禁与运行观测的静态控制台
+- scripts/factory.py：多项目注册、Agent 资源目录、任务分配建议、人工审批与工厂组合控制台
 - schemas/：任务与执行证据 JSON Schema
 - tests/：生成器、需求追踪和执行引擎单元测试
 - .github/workflows/quality.yml：GitHub Actions
@@ -128,10 +129,31 @@ python3 scripts/control_center.py build --project-dir . --output-dir artifacts/t
 
 G0 只展示项目上下文资料是否存在；G1–G3 来自需求追踪审计；G4–G5 来自执行证据审计；G6 始终保留人工批准，不从评分或其他门禁推断发布权限。控制台不触发 Agent 执行、代码写入、合并或部署。
 
+## 9. TASDS Factory Orchestrator（1.7.0）
+
+在工厂工作区登记项目与 Agent，并生成任务分配建议：
+
+~~~bash
+python3 scripts/factory.py init --workspace-dir ./factory-workspace
+python3 scripts/factory.py register-project --workspace-dir ./factory-workspace --project-dir ../project-a --project-id PROJECT-A
+python3 scripts/factory.py register-agent --workspace-dir ./factory-workspace --agent-json agent-profile.json
+python3 scripts/factory.py plan --workspace-dir ./factory-workspace
+python3 scripts/factory.py report --workspace-dir ./factory-workspace
+python3 scripts/factory.py dashboard --workspace-dir ./factory-workspace
+~~~
+
+审批分配建议需显式确认：
+
+~~~bash
+python3 scripts/factory.py approve --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --approver owner --confirm "APPROVE PROJECT-A:TASK-001"
+~~~
+
+本版只提供注册、规划与人工审批记录，不调用模型、不自动派发或执行代码。证据文件计数不等于 G4/G5 通过，登记费率不等于真实成本。详见 ASDS-011。
+
 ## 自动化边界
 
 engine.py 只规划任务并审计证据，不调用模型 API，也不执行 TASK 中的 shell 命令。runtime.py 只调用用户明确配置的适配器；真实执行必须同时启用配置、传入 --execute 和精确确认口令。Runtime 从 Git 提取分支、commit 和 changed_files，但不会验证证据 URL 内容、证明审查者身份或替代独立 CI 测试。Git worktree 不是 OS 安全沙箱。Runtime 不自动合并、发布或部署。G4/G5 PASS 仍不等于 G6 发布批准。
 
 ## 版本
 
-当前版本：TASDS 1.6.0。新增本地只读 Control Center，整合 G0–G6、任务队列、质量门禁、运行事件、用量成本与风险修复快照。
+当前版本：TASDS 1.7.0。新增多项目工厂注册中心、Agent 资源目录、人工审批的任务分配规划和跨项目组合视图。

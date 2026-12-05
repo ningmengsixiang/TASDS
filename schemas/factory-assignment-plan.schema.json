@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["plan_version","generated_at","dispatch_enabled","human_approval_required","assignments"],"properties":{"plan_version":{"type":"string"},"dispatch_enabled":{"const":false},"human_approval_required":{"const":true},"assignments":{"type":"array"}}}
