@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Control Center Snapshot",
+  "type": "object",
+  "required": ["snapshot_version", "generated_at", "project", "summary", "stages", "gates", "tasks", "telemetry", "events", "coverage", "repairs", "limitations"],
+  "properties": {
+    "snapshot_version": {"const": "1.0"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "project": {
+      "type": "object",
+      "required": ["name", "path"],
+      "properties": {
+        "name": {"type": "string"},
+        "description": {"type": "string"},
+        "version": {"type": ["string", "null"]},
+        "owner": {"type": ["string", "null"]},
+        "profile": {"type": ["string", "null"]},
+        "path": {"type": "string"},
+        "metadata_file": {"type": ["string", "null"]}
+      }
+    },
+    "git_commit": {"type": ["string", "null"]},
+    "summary": {"type": "object"},
+    "stages": {"type": "array", "items": {"type": "object"}},
+    "gates": {"type": "array", "items": {"type": "object"}},
+    "tasks": {"type": "array", "items": {"type": "object"}},
+    "telemetry": {"type": "object"},
+    "events": {"type": "object"},
+    "coverage": {"type": "object"},
+    "repairs": {"type": "array"},
+    "limitations": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false
+}

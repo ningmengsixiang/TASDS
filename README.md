@@ -13,7 +13,7 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 
 ## 仓库结构
 
-- standards/：TASDS 规范正文（ASDS-001 至 ASDS-009）
+- standards/：TASDS 规范正文（ASDS-001 至 ASDS-010）
 - templates/：项目上下文、PRD、架构、UX、SDD、数据/API、安全、TASK、测试、执行证据和验收模板
 - skills/tasds/SKILL.md：完整工程编排 Skill
 - skills/tasds/agent-roles.json：专业 Agent 角色目录
@@ -22,6 +22,7 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 - scripts/engine.py：TASK 依赖规划、文件范围约束和 G4/G5 证据审计
 - scripts/runtime.py：受控 Agent Runtime、适配器调用、隔离 Git worktree 和执行证据采集
 - scripts/quality.py：事件、Token/成本汇总、交付证据指数、风险分级和修复清单
+- scripts/control_center.py：项目阶段、Agent 任务、质量门禁与运行观测的静态控制台
 - schemas/：任务与执行证据 JSON Schema
 - tests/：生成器、需求追踪和执行引擎单元测试
 - .github/workflows/quality.yml：GitHub Actions
@@ -115,10 +116,22 @@ python3 scripts/quality.py report --project-dir . --strict
 
 输出 QUALITY-REPORT.md、QUALITY-REPAIR-PLAN.md 和 .tasds/quality-report.json。100 分表示交付证据成熟度完整，不代表代码无缺陷。风险等级来自 G4/G5 阻塞和任务路径范围等已知信号，不代替 SAST、漏洞扫描和安全测试。
 
+### 8. TASDS Control Center（1.6.0）
+
+生成只读项目控制台：
+
+~~~bash
+python3 scripts/control_center.py build --project-dir . --output-dir artifacts/tasds-control-center
+~~~
+
+输出 `index.html` 和 `snapshot.json`。页面包含 G0–G6 阶段视图、TASK 队列、G4/G5 门禁、风险修复、Agent 事件、Token/成本和 REQ 追踪覆盖。使用本地浏览器打开 `artifacts/tasds-control-center/index.html`。页面是静态快照，数据变更后需重新生成。
+
+G0 只展示项目上下文资料是否存在；G1–G3 来自需求追踪审计；G4–G5 来自执行证据审计；G6 始终保留人工批准，不从评分或其他门禁推断发布权限。控制台不触发 Agent 执行、代码写入、合并或部署。
+
 ## 自动化边界
 
 engine.py 只规划任务并审计证据，不调用模型 API，也不执行 TASK 中的 shell 命令。runtime.py 只调用用户明确配置的适配器；真实执行必须同时启用配置、传入 --execute 和精确确认口令。Runtime 从 Git 提取分支、commit 和 changed_files，但不会验证证据 URL 内容、证明审查者身份或替代独立 CI 测试。Git worktree 不是 OS 安全沙箱。Runtime 不自动合并、发布或部署。G4/G5 PASS 仍不等于 G6 发布批准。
 
 ## 版本
 
-当前版本：TASDS 1.5.0。新增 Runtime 生命周期事件、可选 Token/成本遥测、交付证据成熟度指数、规则风险分级和 G4/G5 自动修复清单。
+当前版本：TASDS 1.6.0。新增本地只读 Control Center，整合 G0–G6、任务队列、质量门禁、运行事件、用量成本与风险修复快照。

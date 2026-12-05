@@ -24,6 +24,10 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Check Runtime CLI
         run: python scripts/runtime.py --help
+      - name: Check Control Center CLI
+        run: python scripts/control_center.py --help
+      - name: Build sample project Control Center
+        run: python scripts/control_center.py build --project-dir examples/sample-project/traceability-demo --output-dir /tmp/tasds-control-center
       - name: Run quality and observability report against sample project
         run: python scripts/quality.py report --project-dir examples/sample-project/traceability-demo
       - name: Generate sample documentation pack

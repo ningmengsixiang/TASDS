@@ -154,6 +154,16 @@ python3 scripts/quality.py report --project-dir . --strict
 
 交付证据成熟度指数由 G4（25）、G5（25）、必需测试（20）、AC 验收（15）、审查证据（15）组成。该指数不代表代码内在质量；高风险和严重路径越界必须先修复，修复动作需由负责人确认，不自动修改 TASK 或代码。风险与评分局限见 standards/ASDS-009-quality-observability.md。
 
+### TASDS Control Center 1.6.0
+
+为负责人生成项目只读驾驶舱：
+
+~~~bash
+python3 scripts/control_center.py build --project-dir . --output-dir artifacts/tasds-control-center
+~~~
+
+输出 `index.html` 与 `snapshot.json`。检查 G0–G6、需求追踪、TASK 状态、G4/G5、运行事件、Token/费用、风险和修复项。项目数据变化后必须重新生成，不能把静态快照当作实时状态。页面不提供 Agent 派发、Git 写入、合并、部署或数据迁移功能。G6 仍由授权人单独批准。
+
 ## Phase G — 语义评审、G6 与发布
 
 报告 G0-G6 时区分自动检查、Agent 语义检查和人工批准。G4/G5 未通过不得标记 DONE；G6 只有授权人逐次批准后才能发布。生产部署、数据迁移、权限扩张、强推、删除或费用操作不得由普通任务默认授权。
