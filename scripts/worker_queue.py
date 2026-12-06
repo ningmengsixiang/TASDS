@@ -27,7 +27,7 @@ class Queue:
  def enqueue(self,task_id,project_id,payload,max_attempts=3):
   if max_attempts<1: raise ValueError("max_attempts must be positive")
   with self.connect() as c:
-   c.execute("INSERT INTO tasks(task_id,project_id,payload,max_attempts,updated_at) VALUES(?,?,?,?,?)",(task_id,project_id,json.dumps(payload,sort_keys=True),max_attempts,time.time()))
+   c.execute("INSERT INTO tasks(task_id,project_id,payload,status,max_attempts,updated_at) VALUES(?,?,?,?,?,?)",(task_id,project_id,json.dumps(payload,sort_keys=True),'queued',max_attempts,time.time()))
    self.event(c,task_id,"task.queued",{"project_id":project_id})
  def recover_expired(self,now=None):
   now=now or time.time(); recovered=[]
