@@ -172,6 +172,9 @@ python3 scripts/quality.py report --project-dir . --strict
 
 ### TASDS Multi-Agent Collaboration Engine 1.9.0
 
+本阶段协作工具入口：`scripts/collaboration.py`（团队、租约、复核、交接、重试和看板）。
+
+
 团队协作时不能只凭 Agent 自报“可用”。先在 Factory Registry 注册角色能力，再使用 collaboration.py 建立团队、领取任务并持有短期租约。
 
 1. 项目负责人先登记 Agent、团队成员和任务的 team_id/shared_resources/review_roles/security_review_required。
