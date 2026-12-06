@@ -149,6 +149,7 @@ class CollaborationTests(unittest.TestCase):
         task = json.loads(task_path.read_text())
         task["security_review_required"] = True
         task_path.write_text(json.dumps(task), encoding="utf-8")
+        plan, plan_path = factory.plan(self.workspace)
         plan_path = self.workspace / ".tasds-factory" / "assignment-plan.json"
         plan = factory.read(plan_path)
         row = next(x for x in plan["assignments"] if x["assignment_id"] == "P1:TASK-001")

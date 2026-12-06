@@ -92,6 +92,7 @@ class FactoryPlanningTests(unittest.TestCase):
             factory.bind_adapter(self.workspace, "backend-1", "relative-adapter")
 
     def test_approval_rejects_task_contract_changed_after_plan(self):
+        factory.plan(self.workspace)
         task_file = self.project / ".tasds" / "tasks" / "TASK-001.json"
         task = json.loads(task_file.read_text(encoding="utf-8"))
         task["title"] = "Changed after plan"

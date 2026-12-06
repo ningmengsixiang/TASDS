@@ -123,12 +123,11 @@ class RuntimeTests(unittest.TestCase):
 
     def test_failed_attempt_can_retry_in_a_fresh_branch_and_worktree(self):
         runtime.prepare(self.root)
-        adapter = self.root.parent / "fake-agent.py"
-        adapter.write_text("#!/bin/sh\\nexit 1\\n", encoding="utf-8")
-        adapter.chmod(0o755)
+        adapter = Path("/bin/false")
         config = runtime.read_json(runtime.paths(self.root)["config"])
         config["execution"]["enabled"] = True
         config["execution"]["adapter"]["executable"] = str(adapter)
+        config["execution"]["adapter"]["args"] = []
         runtime.write_json(runtime.paths(self.root)["config"], config)
         with self.assertRaisesRegex(RuntimeError, "Adapter exited"):
             runtime.dispatch(self.root, "TASK-001", execute=True, confirm="RUN TASK-001")
