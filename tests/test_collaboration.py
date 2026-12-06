@@ -153,7 +153,11 @@ class CollaborationTests(unittest.TestCase):
         plan_path = self.workspace / ".tasds-factory" / "assignment-plan.json"
         plan = factory.read(plan_path)
         row = next(x for x in plan["assignments"] if x["assignment_id"] == "P1:TASK-001")
-        row.update({"status": "COLLAB_REVIEW", "required_review_roles": ["qa", "security"]})
+        row.update({
+            "status": "COLLAB_REVIEW",
+            "assigned_agent_id": "backend-1",
+            "required_review_roles": ["qa", "security"],
+        })
         factory.write(plan_path, plan)
         with self.assertRaisesRegex(ValueError, "cannot approve its own work"):
             collaboration.review(self.workspace, "P1:TASK-001", "backend-1", "approve", "https://e.test/r")
