@@ -214,3 +214,10 @@ python3 scripts/control_center.py build --project-dir . --output-dir artifacts/t
 - 未解决问题、风险、阻塞及下一步所需授权。
 
 不得宣称未执行的检查或未获批准的门禁已经通过。
+
+
+### TASDS Distributed Agent Execution Platform 2.0.0
+
+Queue/Worker control-plane entry: `scripts/worker_queue.py`. It provides SQLite persistence, capability-based claims, bounded concurrency, expiring leases, heartbeats, append-only event records, and lease recovery. Initialize/register/enqueue/claim/status/events via the documented CLI in `docs/operations/distributed-execution-2.0.md`.
+
+The queue does not execute payloads or call model APIs. A Worker must hand the task to an approved TASDS Runtime Adapter and preserve project TASK scope plus G4/G5 evidence. Lease tokens are bearer credentials; do not log or expose them. SQLite is a single-host foundation, not multi-host HA. Do not claim live push events, automatic worker supervision, or vendor connectors in 2.0.0.
