@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "TASDS Factory Agent Profile 1.8",
+  "title": "TASDS Factory Agent Profile 1.9",
   "type": "object",
   "required": [
     "agent_id",

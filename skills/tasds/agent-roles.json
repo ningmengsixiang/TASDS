@@ -1,16 +1,134 @@
 {
-  "version": "1.3.0",
-  "description": "Adapter-neutral role catalog. Runtime may map roles to separate agents or sequential specialist prompts.",
+  "version": "1.9.0",
+  "description": "Adapter-neutral role catalog for multi-Agent collaboration; each role may be a dedicated Agent or sequential specialist.",
   "roles": {
-    "architect": {"mission": "系统边界、架构决策、接口一致性和质量属性", "outputs": ["SDD", "ADR", "architecture review"], "must_not": ["invent product requirements", "approve own high-risk change"]},
-    "backend": {"mission": "服务端业务逻辑、API、权限控制和持久化", "outputs": ["backend code", "unit/integration tests", "changed-file evidence"], "must_not": ["change public contracts without approval", "weaken authorization"]},
-    "frontend": {"mission": "页面、交互、状态处理和前端测试", "outputs": ["UI code", "component tests", "accessibility evidence"], "must_not": ["treat client-side hiding as authorization", "invent API fields"]},
-    "fullstack": {"mission": "在明确边界内完成端到端功能", "outputs": ["end-to-end code", "contract and regression tests"], "must_not": ["expand task scope", "bypass contracts"]},
-    "data": {"mission": "数据模型、迁移、查询优化与数据质量", "outputs": ["schema changes", "migration plan", "data tests"], "must_not": ["run destructive production migrations without explicit approval"]},
-    "qa": {"mission": "测试策略、需求覆盖、回归质量和验收证据", "outputs": ["test plan", "test reports", "acceptance evidence"], "must_not": ["mark not-run tests as passed", "fabricate evidence"]},
-    "security": {"mission": "威胁边界、身份权限、敏感数据和依赖风险", "outputs": ["security findings", "risk acceptance evidence"], "must_not": ["store secrets in repository", "silently waive critical findings"]},
-    "devops": {"mission": "CI、构建、部署配置、监控和回滚", "outputs": ["pipeline configuration", "release checklist", "rollback evidence"], "must_not": ["deploy production without explicit approval"]},
-    "mobile": {"mission": "移动客户端功能、设备适配与发布测试", "outputs": ["mobile code", "device test results", "accessibility evidence"], "must_not": ["store secrets in client binaries", "change server contracts without coordination"]},
-    "docs": {"mission": "用户文档、API 文档、操作手册和版本说明", "outputs": ["technical documentation", "release notes", "runbooks"], "must_not": ["assert behavior without code or test evidence"]}
+    "architect": {
+      "mission": "系统边界、架构决策、接口一致性和质量属性",
+      "outputs": [
+        "SDD",
+        "ADR",
+        "architecture review"
+      ],
+      "must_not": [
+        "invent product requirements",
+        "approve own high-risk change"
+      ]
+    },
+    "backend": {
+      "mission": "服务端业务逻辑、API、权限控制和持久化",
+      "outputs": [
+        "backend code",
+        "unit/integration tests",
+        "changed-file evidence"
+      ],
+      "must_not": [
+        "change public contracts without approval",
+        "weaken authorization"
+      ]
+    },
+    "frontend": {
+      "mission": "页面、交互、状态处理和前端测试",
+      "outputs": [
+        "UI code",
+        "component tests",
+        "accessibility evidence"
+      ],
+      "must_not": [
+        "treat client-side hiding as authorization",
+        "invent API fields"
+      ]
+    },
+    "fullstack": {
+      "mission": "在明确边界内完成端到端功能",
+      "outputs": [
+        "end-to-end code",
+        "contract and regression tests"
+      ],
+      "must_not": [
+        "expand task scope",
+        "bypass contracts"
+      ]
+    },
+    "data": {
+      "mission": "数据模型、迁移、查询优化与数据质量",
+      "outputs": [
+        "schema changes",
+        "migration plan",
+        "data tests"
+      ],
+      "must_not": [
+        "run destructive production migrations without explicit approval"
+      ]
+    },
+    "qa": {
+      "mission": "测试策略、需求覆盖、回归质量和验收证据",
+      "outputs": [
+        "test plan",
+        "test reports",
+        "acceptance evidence"
+      ],
+      "must_not": [
+        "mark not-run tests as passed",
+        "fabricate evidence"
+      ]
+    },
+    "security": {
+      "mission": "威胁边界、身份权限、敏感数据和依赖风险",
+      "outputs": [
+        "security findings",
+        "risk acceptance evidence"
+      ],
+      "must_not": [
+        "store secrets in repository",
+        "silently waive critical findings"
+      ]
+    },
+    "devops": {
+      "mission": "CI、构建、部署配置、监控和回滚",
+      "outputs": [
+        "pipeline configuration",
+        "release checklist",
+        "rollback evidence"
+      ],
+      "must_not": [
+        "deploy production without explicit approval"
+      ]
+    },
+    "mobile": {
+      "mission": "移动客户端功能、设备适配与发布测试",
+      "outputs": [
+        "mobile code",
+        "device test results",
+        "accessibility evidence"
+      ],
+      "must_not": [
+        "store secrets in client binaries",
+        "change server contracts without coordination"
+      ]
+    },
+    "docs": {
+      "mission": "用户文档、API 文档、操作手册和版本说明",
+      "outputs": [
+        "technical documentation",
+        "release notes",
+        "runbooks"
+      ],
+      "must_not": [
+        "assert behavior without code or test evidence"
+      ]
+    },
+    "product_manager": {
+      "mission": "需求澄清、范围优先级、业务验收口径和跨角色协调",
+      "outputs": [
+        "PRD decisions",
+        "scope and priority record",
+        "acceptance criteria",
+        "handoff notes"
+      ],
+      "must_not": [
+        "invent user-approved requirements",
+        "approve production release without authority"
+      ]
+    }
   }
 }

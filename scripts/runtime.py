@@ -60,7 +60,7 @@ def emit_event(root, event_type, task_id=None, **fields):
     """Append privacy-minimized events; never persist prompts, stdout, env, or secrets."""
     allowed = {
         "status", "branch", "base_commit", "commit_sha", "changed_files_count",
-        "task_count", "duration_seconds", "g4_status", "g5_status", "failure_type", "telemetry",
+        "task_count", "duration_seconds", "g4_status", "g5_status", "failure_type", "telemetry", "attempt",
     }
     event = {"event_id": str(uuid.uuid4()), "timestamp": now(), "event_type": event_type}
     if task_id:
@@ -190,8 +190,9 @@ def commit(root, ref):
     return sha
 
 
-def workspace(root, task_id):
-    return root.parent / f".{root.name}-tasds-workspaces" / task_id
+def workspace(root, task_id, attempt=1):
+    suffix = "" if attempt <= 1 else f"-retry-{attempt}"
+    return root.parent / f".{root.name}-tasds-workspaces" / f"{task_id}{suffix}"
 
 
 def acquire_lock(root):
@@ -374,14 +375,17 @@ def dispatch(root, task_id, execute=False, confirm=None):
         item = next((x for x in manifest.get("tasks", []) if x.get("task_id") == task_id), None)
         if not item:
             raise ValueError("TASK missing from manifest; run prepare again")
-        expected_branch = cfg["git"].get("branch_prefix", "tasds/") + task_id
-        expected_worktree = str(workspace(root, task_id))
+        base_branch = cfg["git"].get("branch_prefix", "tasds/") + task_id
+        prepared_worktree = str(workspace(root, task_id))
         if (
-            item.get("branch") != expected_branch or item.get("workspace") != expected_worktree
+            item.get("branch") != base_branch or item.get("workspace") != prepared_worktree
             or item.get("task_sha256") != task_hash(task)
             or manifest.get("base_ref") != cfg["git"].get("base_ref", "HEAD")
         ):
             raise ValueError("TASK/config changed; run runtime.py prepare again")
+        attempt_number = int(task_state.get("attempts", 0)) + 1
+        expected_branch = base_branch if attempt_number == 1 else f"{base_branch}-retry-{attempt_number}"
+        expected_worktree = str(workspace(root, task_id, attempt_number))
         if task_state.get("status") == "succeeded":
             raise ValueError("TASK already succeeded; refusing duplicate dispatch")
         if not execute:
@@ -413,18 +417,25 @@ def dispatch(root, task_id, execute=False, confirm=None):
         if workspace_root.resolve() not in worktree.parents or worktree.exists() or worktree.is_symlink():
             raise ValueError(f"Unsafe or existing worktree path; refusing overwrite: {worktree}")
         worktree.parent.mkdir(parents=True, exist_ok=True)
-        branch = item["branch"]
+        branch = expected_branch
         git(root, "check-ref-format", "--branch", branch)
         if git(root, "show-ref", "--verify", "--quiet", f"refs/heads/{branch}", check=False).returncode == 0:
             raise ValueError(f"Branch already exists; refusing overwrite: {branch}")
         git(root, "worktree", "add", "-b", branch, str(worktree), base_sha)
         started_monotonic = time.monotonic()
+        previous_evidence = pp["evidence"] / f"{task_id}.json"
+        if attempt_number > 1 and previous_evidence.is_file():
+            archive = pp["logs"] / f"{task_id}-attempt-{attempt_number - 1}-evidence.json"
+            archive.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(previous_evidence, archive)
+        for stale_key in ("error", "failed_at", "finished_at"):
+            task_state.pop(stale_key, None)
         task_state.update({
-            "status": "running", "attempts": int(task_state.get("attempts", 0)) + 1,
+            "status": "running", "attempts": attempt_number, "attempt": attempt_number,
             "branch": branch, "workspace": str(worktree), "base_commit": base_sha, "started_at": now(),
         })
         write_json(pp["state"], state)
-        emit_event(root, "task.started", task_id, status="running", branch=branch, base_commit=base_sha)
+        emit_event(root, "task.started", task_id, status="running", branch=branch, base_commit=base_sha, attempt=attempt_number)
         try:
             response = invoke(root, worktree, task, base_sha, cfg)
             actual_branch = git(worktree, "branch", "--show-current").stdout.strip()
@@ -468,7 +479,7 @@ def dispatch(root, task_id, execute=False, confirm=None):
                 root, "task.completed", task_id, status=task_state["status"], branch=branch,
                 commit_sha=sha, changed_files_count=len(changed), duration_seconds=elapsed,
                 g4_status=row["G4"]["status"], g5_status=row["G5"]["status"],
-                telemetry=response.get("telemetry"),
+                telemetry=response.get("telemetry"), attempt=attempt_number,
             )
             return {
                 "mode": "executed", "task_id": task_id, "status": task_state["status"],

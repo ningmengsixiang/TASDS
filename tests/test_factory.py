@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import factory
 import runtime
+import collaboration
 
 
 class FactoryPlanningTests(unittest.TestCase):
@@ -32,6 +33,12 @@ class FactoryPlanningTests(unittest.TestCase):
             "hourly_cost_usd": 1.0,
         }
         factory.add_agent(self.workspace, self.agent)
+        self.qa_agent = {
+            "agent_id": "qa-01", "role": "qa", "capabilities": ["acceptance"],
+            "provider": "test", "model": "fixture", "max_concurrency": 1,
+            "hourly_cost_usd": 0.0,
+        }
+        factory.add_agent(self.workspace, self.qa_agent)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -83,6 +90,14 @@ class FactoryPlanningTests(unittest.TestCase):
         self.assertEqual(bound["adapter_executable"], str(script.resolve()))
         with self.assertRaisesRegex(ValueError, "absolute path"):
             factory.bind_adapter(self.workspace, "backend-1", "relative-adapter")
+
+    def test_approval_rejects_task_contract_changed_after_plan(self):
+        task_file = self.project / ".tasds" / "tasks" / "TASK-001.json"
+        task = json.loads(task_file.read_text(encoding="utf-8"))
+        task["title"] = "Changed after plan"
+        task_file.write_text(json.dumps(task), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "TASK contract changed"):
+            factory.approve(self.workspace, "P1:TASK-001", "owner", "APPROVE P1:TASK-001")
 
     def test_unmatched_agent_is_unassigned(self):
         registry = factory.load(self.workspace)
@@ -164,6 +179,12 @@ class FactoryDispatchIntegrationTests(unittest.TestCase):
         }
         factory.add_project(self.workspace, self.project, "PROJECT-A")
         factory.add_agent(self.workspace, self.agent)
+        self.qa_agent = {
+            "agent_id": "qa-01", "role": "qa", "capabilities": ["acceptance"],
+            "provider": "test", "model": "fixture", "max_concurrency": 1,
+            "hourly_cost_usd": 0.0,
+        }
+        factory.add_agent(self.workspace, self.qa_agent)
         runtime.prepare(self.project)
         factory.plan(self.workspace)
         factory.approve(
@@ -202,6 +223,25 @@ class FactoryDispatchIntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "APPROVED"):
             factory.dispatch_assignment(self.workspace, "PROJECT-A:TASK-001")
 
+    def test_execute_requires_valid_collaboration_claim(self):
+        with self.assertRaisesRegex(ValueError, "claim token"):
+            factory.dispatch_assignment(
+                self.workspace, "PROJECT-A:TASK-001", execute=True,
+                confirm="DISPATCH PROJECT-A:TASK-001 TO backend-01",
+            )
+
+    def test_plan_preserves_collaboration_review_after_evidence_exists(self):
+        lease = collaboration.claim(self.workspace, "PROJECT-A:TASK-001", "backend-01")
+        result = factory.dispatch_assignment(
+            self.workspace, "PROJECT-A:TASK-001", execute=True,
+            confirm="DISPATCH PROJECT-A:TASK-001 TO backend-01",
+            claim_token=lease["claim_token"],
+        )
+        self.assertEqual(result["factory_status"], "COLLAB_REVIEW")
+        replanned, _ = factory.plan(self.workspace)
+        row = next(x for x in replanned["assignments"] if x["assignment_id"] == "PROJECT-A:TASK-001")
+        self.assertEqual(row["status"], "COLLAB_REVIEW")
+
     def test_execute_requires_factory_confirmation(self):
         with self.assertRaisesRegex(ValueError, "Exact confirmation"):
             factory.dispatch_assignment(
@@ -210,13 +250,22 @@ class FactoryDispatchIntegrationTests(unittest.TestCase):
             )
 
     def test_dispatch_calls_runtime_and_records_gates(self):
+        lease = collaboration.claim(self.workspace, "PROJECT-A:TASK-001", "backend-01")
         result = factory.dispatch_assignment(
             self.workspace, "PROJECT-A:TASK-001", execute=True,
             confirm="DISPATCH PROJECT-A:TASK-001 TO backend-01",
+            claim_token=lease["claim_token"],
         )
         self.assertEqual(result["status"], "succeeded")
         self.assertEqual(result["G4"], "PASS")
         self.assertEqual(result["G5"], "PASS")
+        self.assertEqual(result["factory_status"], "COLLAB_REVIEW")
+        self.assertEqual(result["required_review_roles"], ["qa"])
+        review = collaboration.review(
+            self.workspace, "PROJECT-A:TASK-001", "qa-01", "approve",
+            "https://example.test/qa/001", "Acceptance and regression checks completed",
+        )
+        self.assertEqual(review["status"], "SUCCEEDED")
         plan = factory.read(self.workspace / ".tasds-factory" / "assignment-plan.json")
         self.assertEqual(plan["assignments"][0]["status"], "SUCCEEDED")
         log = (self.workspace / ".tasds-factory" / "dispatch-events.jsonl").read_text(encoding="utf-8")

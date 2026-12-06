@@ -121,6 +121,27 @@ class RuntimeTests(unittest.TestCase):
         self.assertIn("task.started", event_types)
         self.assertIn("task.completed", event_types)
 
+    def test_failed_attempt_can_retry_in_a_fresh_branch_and_worktree(self):
+        runtime.prepare(self.root)
+        adapter = self.root.parent / "fake-agent.py"
+        adapter.write_text("#!/bin/sh\\nexit 1\\n", encoding="utf-8")
+        adapter.chmod(0o755)
+        config = runtime.read_json(runtime.paths(self.root)["config"])
+        config["execution"]["enabled"] = True
+        config["execution"]["adapter"]["executable"] = str(adapter)
+        runtime.write_json(runtime.paths(self.root)["config"], config)
+        with self.assertRaisesRegex(RuntimeError, "Adapter exited"):
+            runtime.dispatch(self.root, "TASK-001", execute=True, confirm="RUN TASK-001")
+        first = runtime.status(self.root)["tasks"]["TASK-001"]
+        self.assertEqual(first["attempts"], 1)
+        self.configure_adapter()
+        second = runtime.dispatch(self.root, "TASK-001", execute=True, confirm="RUN TASK-001")
+        self.assertEqual(second["status"], "succeeded")
+        self.assertEqual(second["branch"], "tasds/TASK-001-retry-2")
+        self.assertTrue(second["workspace"].endswith("TASK-001-retry-2"))
+        self.assertTrue(Path(second["workspace"]).exists())
+        self.assertNotIn("error", runtime.status(self.root)["tasks"]["TASK-001"])
+
     def test_uncommitted_primary_changes_block_execution(self):
         runtime.prepare(self.root)
         self.configure_adapter()

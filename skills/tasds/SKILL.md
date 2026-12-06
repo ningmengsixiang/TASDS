@@ -170,12 +170,27 @@ python3 scripts/quality.py report --project-dir . --strict
 
 当前为单派发锁的串行流程；max_concurrency 仅参与规划。Runtime Adapter 必须运行在低权限隔离环境中；Git worktree 不是 OS 沙箱。Factory 不保存密钥、不自动合并或发布。
 
+### TASDS Multi-Agent Collaboration Engine 1.9.0
+
+团队协作时不能只凭 Agent 自报“可用”。先在 Factory Registry 注册角色能力，再使用 collaboration.py 建立团队、领取任务并持有短期租约。
+
+1. 项目负责人先登记 Agent、团队成员和任务的 team_id/shared_resources/review_roles/security_review_required。
+2. 生成工厂任务规划并人工批准指定 Agent。
+3. 指定 Agent 使用 collaboration.py claim 获取一次性 Token；Token 只保存在受保护会话环境。
+4. 对长任务定期 heartbeat；任务退出或移交时 release。领取锁同时检查 Agent 并发配额、共享资源键和 allowed_paths 重叠。
+5. 用 claim token 通过 factory.py dispatch；实际执行仍经项目 Runtime。
+6. Runtime G4/G5 通过后，任务进入 COLLAB_REVIEW。由与实现 Agent 不同的 QA/Security 等角色提交带证据 URI 的复核。
+7. 只有所有必需复核通过才是 SUCCEEDED。失败/拒绝由负责人检查现场后执行 collaboration.py retry；自动重试关闭。
+8. 使用 collaboration.py board 查看团队、租约、复核和交接。
+
+示例命令参见 README 与 standards/ASDS-013-multi-agent-collaboration.md。工厂当前可以并行领取无冲突任务，但实际 Adapter 派发仍由工厂互斥锁串行运行；max_concurrency 不代表并行 Worker 已部署。Git worktree 不是 OS 沙箱。
+
 ### TASDS Control Center 1.6.0
 
 为负责人生成项目只读驾驶舱：
 
 ~~~bash
-python3 scripts/control_center.py、scripts/factory.py build --project-dir . --output-dir artifacts/tasds-control-center
+python3 scripts/control_center.py build --project-dir . --output-dir artifacts/tasds-control-center
 ~~~
 
 输出 `index.html` 与 `snapshot.json`。检查 G0–G6、需求追踪、TASK 状态、G4/G5、运行事件、Token/费用、风险和修复项。项目数据变化后必须重新生成，不能把静态快照当作实时状态。页面不提供 Agent 派发、Git 写入、合并、部署或数据迁移功能。G6 仍由授权人单独批准。

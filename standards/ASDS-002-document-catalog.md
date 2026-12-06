@@ -45,3 +45,5 @@
 
 - 多项目工厂项目注册、Agent Profile 与任务分配计划（采用 Factory Orchestrator 时必需）
 - Agent Adapter 绑定、逐任务派发批准、Runtime 执行状态和 G4/G5 门禁回收（采用工厂级 Agent 派发时必需）
+
+- 多 Agent 团队、租约、资源锁、交接、复核记录、重试审计和协作看板（采用 TASDS Collaboration Engine 时必需）

@@ -13,7 +13,7 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 
 ## 仓库结构
 
-- standards/：TASDS 规范正文（ASDS-001 至 ASDS-011）
+- standards/：TASDS 规范正文（ASDS-001 至 ASDS-013）
 - templates/：项目上下文、PRD、架构、UX、SDD、数据/API、安全、TASK、测试、执行证据和验收模板
 - skills/tasds/SKILL.md：完整工程编排 Skill
 - skills/tasds/agent-roles.json：专业 Agent 角色目录
@@ -23,9 +23,11 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 - scripts/runtime.py：受控 Agent Runtime、适配器调用、隔离 Git worktree 和执行证据采集
 - scripts/quality.py：事件、Token/成本汇总、交付证据指数、风险分级和修复清单
 - scripts/control_center.py：项目阶段、Agent 任务、质量门禁与运行观测的静态控制台
-- scripts/factory.py：多项目注册、Agent 资源目录、任务分配建议、人工审批与工厂组合控制台
+- scripts/factory.py：多项目注册、Agent 资源目录、任务分配建议、人工审批与受控派发
+- scripts/collaboration.py：团队注册、任务租约、资源冲突锁、跨角色交接、独立复核、人工重试和协作看板
+- docs/：多 Agent 协作架构图、时序/状态机和 1.9 运维快速上手手册
 - schemas/：任务与执行证据 JSON Schema
-- tests/：生成器、需求追踪和执行引擎单元测试
+- tests/：生成器、需求追踪、Runtime、Factory 与多 Agent 协作单元/集成测试
 - .github/workflows/quality.yml：GitHub Actions
 - examples/sample-project/：生成器和端到端任务示例
 
@@ -148,9 +150,9 @@ python3 scripts/factory.py dashboard --workspace-dir ./factory-workspace
 python3 scripts/factory.py approve --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --approver owner --confirm "APPROVE PROJECT-A:TASK-001"
 ~~~
 
-本版只提供注册、规划与人工审批记录，不调用模型、不自动派发或执行代码。证据文件计数不等于 G4/G5 通过，登记费率不等于真实成本。详见 ASDS-011。
+1.8 的基础能力现由 1.9 协作引擎扩展。升级后的真实派发必须先领取 claim token（见第 11 节）。本版只提供注册、规划与人工审批记录，不调用模型、不自动派发或执行代码。证据文件计数不等于 G4/G5 通过，登记费率不等于真实成本。详见 ASDS-011。
 
-## 10. TASDS 工厂 Agent 受控派发（1.8.0）
+## 10. TASDS 工厂 Agent 受控派发（1.8.0，历史版本）
 
 先给 Agent Profile 绑定经过审查的适配器可执行文件：
 
@@ -166,12 +168,58 @@ python3 scripts/factory.py dispatch --workspace-dir ./factory-workspace --assign
 python3 scripts/factory.py dispatch --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --execute --confirm "DISPATCH PROJECT-A:TASK-001 TO backend-01"
 ~~~
 
-只有 Runtime 返回 succeeded 且 G4/G5 均 PASS，工厂分配状态才会标为 SUCCEEDED。本版本串行派发，不自动合并、发布或部署。详见 ASDS-012。
+Runtime 返回 succeeded 且 G4/G5 均 PASS 后先进入 COLLAB_REVIEW；完成独立 QA/Security 等必要复核后才标记 SUCCEEDED。本版本工厂派发仍串行，不自动合并、发布或部署。详见 ASDS-012、ASDS-013。
+
+## 11. TASDS Multi-Agent Collaboration Engine（1.9.0）
+
+1.9 在 Factory 与 Runtime 之间加入协作协调器：团队与角色登记、带超时的任务领取租约、共享资源/文件范围锁、跨 Agent 交接、独立 QA/Security 复核、人工批准重试和只读看板。
+
+创建团队前，先注册 Agent Profile。可参考 `examples/factory-workspace/`。团队登记：
+
+~~~bash
+python3 scripts/collaboration.py team-register --workspace-dir ./factory-workspace --team-json examples/factory-workspace/team-platform.example.json
+~~~
+
+任务可以增加以下可选协作字段：
+
+~~~json
+{
+  "team_id": "platform-delivery",
+  "shared_resources": ["db:schema", "api:public-contract"],
+  "review_roles": ["qa"],
+  "security_review_required": true
+}
+~~~
+
+规划、审批后领取任务：
+
+~~~bash
+python3 scripts/factory.py plan --workspace-dir ./factory-workspace
+python3 scripts/factory.py approve --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --agent-id backend-01 --approver owner --confirm "APPROVE PROJECT-A:TASK-001"
+python3 scripts/collaboration.py claim --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --agent-id backend-01
+~~~
+
+领取命令输出一次性 claim token。把它保存在安全的会话环境中，再先 Dry-run：
+
+~~~bash
+python3 scripts/factory.py dispatch --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --agent-id backend-01 --claim-token "$TASDS_CLAIM_TOKEN" --execute --confirm "DISPATCH PROJECT-A:TASK-001 TO backend-01"
+~~~
+
+真实执行还需要项目 Runtime 的独立执行授权。Runtime G4/G5 通过后，默认进入 COLLAB_REVIEW；由不同于实现 Agent 的 QA Agent 复核，敏感任务还需 Security 复核：
+
+~~~bash
+python3 scripts/collaboration.py review --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --reviewer-agent-id qa-01 --decision approve --evidence-uri "https://ci.example/qa/123"
+python3 scripts/collaboration.py board --workspace-dir ./factory-workspace
+~~~
+
+失败或复核拒绝后，先检查保留现场，再由负责人明确批准重试。重试会使用新的 attempt 分支和 worktree；自动重试关闭。
+
+**并发边界：** 可以同时领取不冲突的任务；当前 Factory 实际 Adapter 派发仍使用工厂级互斥锁串行运行，不宣称已经提供并行 Worker 池。详见 `standards/ASDS-013-multi-agent-collaboration.md`、`docs/architecture/multi-agent-collaboration-engine.md`、`docs/operations/factory-quickstart-1.9.md` 和 `templates/engineering/collaboration-runbook.md`。
 
 ## 自动化边界
 
-engine.py 只规划任务并审计证据，不调用模型 API，也不执行 TASK 中的 shell 命令。runtime.py 只调用用户明确配置的适配器；真实执行必须同时启用配置、传入 --execute 和精确确认口令。Runtime 从 Git 提取分支、commit 和 changed_files，但不会验证证据 URL 内容、证明审查者身份或替代独立 CI 测试。Git worktree 不是 OS 安全沙箱。Runtime 不自动合并、发布或部署。G4/G5 PASS 仍不等于 G6 发布批准。
+engine.py 只规划任务并审计证据，不调用模型 API，也不执行 TASK 中的 shell 命令。runtime.py 只调用用户明确配置的适配器；真实执行必须同时启用配置、通过 Factory 审批、持有有效协作租约、传入 --execute 和精确确认口令。Runtime 从 Git 提取分支、commit 和 changed_files，但不会验证证据 URL 内容、证明审查者身份或替代独立 CI 测试。Git worktree 不是 OS 安全沙箱。Runtime 不自动合并、发布或部署。G4/G5 PASS 仍不等于 G6 发布批准。
 
 ## 版本
 
-当前版本：TASDS 1.8.0。新增基于项目 Runtime 的工厂级人工审批派发、Agent Adapter 绑定、派发状态和 G4/G5 结果回收。
+当前版本：TASDS 1.9.0。新增团队与角色协作、带租约的领取和资源锁、跨角色交接、独立复核、人工重试以及协作看板。

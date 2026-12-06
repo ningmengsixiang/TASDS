@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Collaboration Event",
+  "type": "object",
+  "required": [
+    "timestamp",
+    "event"
+  ],
+  "properties": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event": {
+      "type": "string",
+      "enum": [
+        "claim.acquired",
+        "claim.expired",
+        "claim.heartbeat",
+        "claim.released",
+        "claim.released_after_dispatch",
+        "agent.handoff",
+        "review.recorded",
+        "assignment.retry_approved"
+      ]
+    },
+    "assignment_id": {
+      "type": "string"
+    },
+    "agent_id": {
+      "type": "string"
+    },
+    "reviewer_agent_id": {
+      "type": "string"
+    },
+    "from_agent_id": {
+      "type": "string"
+    },
+    "to_agent_id": {
+      "type": "string"
+    },
+    "role": {
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "approve",
+        "reject"
+      ]
+    },
+    "status": {
+      "type": "string"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "outcome": {
+      "type": "string"
+    },
+    "approver": {
+      "type": "string"
+    },
+    "retry_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

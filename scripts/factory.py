@@ -11,8 +11,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import runtime as tasds_runtime
+import collaboration as tasds_collaboration
 
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 
 
 def stamp():
@@ -67,6 +68,7 @@ def init(workspace):
         "agents": [],
         "policies": {"auto_dispatch": False, "human_approval_required": True},
     })
+    tasds_collaboration.init(workspace)
     return path
 
 
@@ -163,6 +165,8 @@ def plan(workspace):
         if isinstance(row, dict) and row.get("assignment_id")
     } if isinstance(previous, dict) else {}
     rows = []
+    preserved = {"APPROVED", "RUNNING", "COLLAB_REVIEW", "BLOCKED_REVIEW", "FAILED", "BLOCKED_GATES", "SUCCEEDED"}
+    collab_config = tasds_collaboration.load(workspace)
 
     def reserve(agent_id):
         if agent_id in loads:
@@ -173,42 +177,74 @@ def plan(workspace):
             continue
         project_root = Path(project["path"])
         task_rows = tasks(project)
-        evidenced = {task["task_id"] for task, evidence in task_rows if evidence}
         runtime_state = read(project_root / ".tasds" / "runtime" / "state.json", {"tasks": {}})
         runtime_tasks = runtime_state.get("tasks", {}) if isinstance(runtime_state, dict) else {}
+        completed = set()
+        for candidate_task, candidate_evidence in task_rows:
+            candidate_id = candidate_task["task_id"]
+            candidate_assignment_id = f'{project["project_id"]}:{candidate_id}'
+            candidate_prior = previous_rows.get(candidate_assignment_id, {})
+            candidate_runtime = runtime_tasks.get(candidate_id, {})
+            candidate_hash = tasds_runtime.task_hash(candidate_task)
+            if (
+                candidate_evidence
+                and candidate_runtime.get("task_sha256") == candidate_hash
+                and candidate_runtime.get("status") == "succeeded"
+                and candidate_prior.get("status") == "SUCCEEDED"
+                and candidate_prior.get("task_sha256") == candidate_hash
+            ):
+                completed.add(candidate_id)
+
         for task, evidence in task_rows:
-            if evidence:
-                continue
             task_id = task["task_id"]
             assignment_id = f'{project["project_id"]}:{task_id}'
+            digest = tasds_runtime.task_hash(task)
             base = {
                 "assignment_id": assignment_id,
                 "project_id": project["project_id"],
                 "task_id": task_id,
                 "title": task.get("title", ""),
                 "owner_role": task.get("owner_role"),
-                "task_sha256": tasds_runtime.task_hash(task),
+                "task_sha256": digest,
             }
             prior = previous_rows.get(assignment_id, {})
-            runtime_status = runtime_tasks.get(task_id, {}).get("status")
-            if any(dependency not in evidenced for dependency in task.get("depends_on", [])):
+            same_contract = prior.get("task_sha256") == digest
+            runtime_item = runtime_tasks.get(task_id, {})
+            runtime_status = runtime_item.get("status") if runtime_item.get("task_sha256") == digest else "contract_changed"
+            dependencies_ready = all(dependency in completed for dependency in task.get("depends_on", []))
+
+            if not dependencies_ready and runtime_status != "running":
                 rows.append({**base, "status": "BLOCKED_DEPENDENCY"})
                 continue
+
+            if evidence:
+                if same_contract and prior.get("status") in preserved:
+                    rows.append({**base, **prior})
+                elif runtime_status == "succeeded":
+                    required = tasds_collaboration.required_review_roles(collab_config, task)
+                    rows.append({
+                        **base,
+                        "status": "COLLAB_REVIEW" if required else "SUCCEEDED",
+                        "required_review_roles": required,
+                        "reconciled_from_runtime": True,
+                    })
+                else:
+                    rows.append({**base, "status": "EVIDENCE_PRESENT"})
+                continue
+
             if runtime_status == "running":
                 assigned = prior.get("assigned_agent_id")
                 reserve(assigned)
                 rows.append({**base, **prior, "status": "RUNNING"})
                 continue
             if runtime_status == "succeeded":
-                rows.append({**base, **prior, "status": "SUCCEEDED"})
+                rows.append({**base, **prior, "status": "EVIDENCE_MISSING"})
                 continue
-            if (
-                prior.get("status") in ("APPROVED", "RUNNING")
-                and prior.get("task_sha256") == base["task_sha256"]
-            ):
+            if same_contract and prior.get("status") in preserved and prior.get("status") != "SUCCEEDED":
                 reserve(prior.get("assigned_agent_id"))
                 rows.append({**base, **prior})
                 continue
+
             candidates = [
                 agent for agent in agents
                 if agent["role"] == task.get("owner_role")
@@ -229,7 +265,7 @@ def plan(workspace):
                 "candidate_agent_ids": [agent["agent_id"] for agent in candidates],
             })
     result = {
-        "plan_version": "1.1",
+        "plan_version": "1.3",
         "generated_at": stamp(),
         "dispatch_enabled": False,
         "human_approval_required": True,
@@ -238,6 +274,21 @@ def plan(workspace):
     }
     write(output, result)
     return result, output
+
+def project_task_for_factory(workspace, assignment_id):
+    plan_data = read(factory_dir(workspace) / "assignment-plan.json")
+    row = next((item for item in plan_data.get("assignments", []) if item.get("assignment_id") == assignment_id), None) if isinstance(plan_data, dict) else None
+    if not row:
+        raise ValueError(f"Unknown assignment: {assignment_id}")
+    registry = load(workspace)
+    project = next((item for item in registry["projects"] if item["project_id"] == row.get("project_id")), None)
+    if not project:
+        raise ValueError("Assignment project is no longer registered")
+    task = read(Path(project["path"]) / ".tasds" / "tasks" / f'{row["task_id"]}.json')
+    if not isinstance(task, dict):
+        raise ValueError("TASK contract missing")
+    return plan_data, row, project, task
+
 
 def approve(workspace, assignment_id, approver, confirm, agent_id=None):
     if confirm != f"APPROVE {assignment_id}":
@@ -252,6 +303,9 @@ def approve(workspace, assignment_id, approver, confirm, agent_id=None):
     ) if isinstance(data, dict) else None
     if not assignment or assignment["status"] != "RECOMMENDED":
         raise ValueError("Only RECOMMENDED assignments can be approved")
+    _, current_row, _, current_task = project_task_for_factory(workspace, assignment_id)
+    if current_row.get("task_sha256") != tasds_runtime.task_hash(current_task):
+        raise ValueError("TASK contract changed; regenerate the plan before approval")
     chosen = agent_id or assignment.get("recommended_agent_id")
     if chosen not in assignment.get("candidate_agent_ids", []):
         raise ValueError("Selected Agent is not in the current candidate list")
@@ -277,7 +331,7 @@ def approve(workspace, assignment_id, approver, confirm, agent_id=None):
     return assignment
 
 
-def dispatch_assignment(workspace, assignment_id, agent_id=None, execute=False, confirm=None):
+def dispatch_assignment(workspace, assignment_id, agent_id=None, execute=False, confirm=None, claim_token=None):
     """Invoke the project's existing TASDS Runtime only for a human-approved assignment."""
     lock_path = factory_dir(workspace) / "dispatch.lock"
     lock_path.parent.mkdir(parents=True, exist_ok=True)
@@ -314,6 +368,8 @@ def dispatch_assignment(workspace, assignment_id, agent_id=None, execute=False, 
         task = read(task_file)
         if not isinstance(task, dict) or task.get("owner_role") != agent.get("role"):
             raise ValueError("TASK contract missing or owner_role changed; regenerate and re-approve assignment")
+        if item.get("task_sha256") != tasds_runtime.task_hash(task):
+            raise ValueError("TASK contract changed after approval; regenerate the plan and re-approve")
         runtime_config = tasds_runtime.config(project_root)
         execution = runtime_config["execution"]
         configured = Path(execution["adapter"]["executable"]).expanduser()
@@ -325,7 +381,13 @@ def dispatch_assignment(workspace, assignment_id, agent_id=None, execute=False, 
             return {"mode": "dry_run", "assignment_id": assignment_id, "agent_id": selected, "runtime": preview}
         if not execution.get("enabled"):
             raise ValueError("Project Runtime execution.enabled=false; owner must explicitly enable it")
-        item.update({"status": "RUNNING", "dispatch_started_at": stamp()})
+        tasds_collaboration.validate_dispatch_claim(workspace, assignment_id, selected, claim_token)
+        collab_config = tasds_collaboration.load(workspace)
+        required_reviews = tasds_collaboration.required_review_roles(collab_config, task)
+        item.update({
+            "status": "RUNNING", "dispatch_started_at": stamp(),
+            "required_review_roles": required_reviews,
+        })
         write(plan_path, plan_data)
         event_log = factory_dir(workspace) / "dispatch-events.jsonl"
         with event_log.open("a", encoding="utf-8") as stream:
@@ -335,7 +397,11 @@ def dispatch_assignment(workspace, assignment_id, agent_id=None, execute=False, 
                 project_root, item["task_id"], execute=True,
                 confirm=f'RUN {item["task_id"]}',
             )
-            status = "SUCCEEDED" if result.get("status") == "succeeded" else "BLOCKED_GATES"
+            status = (
+                "COLLAB_REVIEW" if result.get("status") == "succeeded" and required_reviews
+                else "SUCCEEDED" if result.get("status") == "succeeded"
+                else "BLOCKED_GATES"
+            )
             item.update({
                 "status": status, "dispatch_finished_at": stamp(),
                 "runtime_result": result,
@@ -347,7 +413,11 @@ def dispatch_assignment(workspace, assignment_id, agent_id=None, execute=False, 
                     "agent_id": selected, "status": status, "timestamp": item["dispatch_finished_at"],
                     "commit_sha": result.get("commit_sha"),
                 }) + "\n")
-            return {"mode": "executed", "assignment_id": assignment_id, "agent_id": selected, **result}
+            tasds_collaboration.release_dispatch_claim(workspace, assignment_id, selected, claim_token, status)
+            return {
+                "mode": "executed", "assignment_id": assignment_id, "agent_id": selected,
+                **result, "factory_status": status, "required_review_roles": required_reviews,
+            }
         except Exception as exc:
             item.update({"status": "FAILED", "dispatch_finished_at": stamp(), "error": str(exc)})
             write(plan_path, plan_data)
@@ -357,6 +427,7 @@ def dispatch_assignment(workspace, assignment_id, agent_id=None, execute=False, 
                     "agent_id": selected, "timestamp": item["dispatch_finished_at"],
                     "error_type": type(exc).__name__,
                 }) + "\n")
+            tasds_collaboration.release_dispatch_claim(workspace, assignment_id, selected, claim_token, "FAILED")
             raise
     finally:
         lock_path.unlink(missing_ok=True)
@@ -437,6 +508,7 @@ def main():
     command.add_argument("--agent-id")
     command.add_argument("--execute", action="store_true")
     command.add_argument("--confirm")
+    command.add_argument("--claim-token")
     args = parser.parse_args()
     try:
         if args.command == "init":
@@ -457,7 +529,7 @@ def main():
             result = approve(args.workspace_dir, args.assignment_id, args.approver, args.confirm, args.agent_id)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         elif args.command == "dispatch":
-            result = dispatch_assignment(args.workspace_dir, args.assignment_id, args.agent_id, args.execute, args.confirm)
+            result = dispatch_assignment(args.workspace_dir, args.assignment_id, args.agent_id, args.execute, args.confirm, args.claim_token)
             print(json.dumps(result, ensure_ascii=False, indent=2))
             if result.get("mode") == "executed" and result.get("status") != "succeeded":
                 return 1

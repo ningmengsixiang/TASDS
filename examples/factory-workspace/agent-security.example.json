@@ -1,0 +1,13 @@
+{
+  "agent_id": "security-01",
+  "role": "security",
+  "capabilities": [
+    "threat-model",
+    "dependency-review",
+    "authorization-review"
+  ],
+  "provider": "replace-with-provider",
+  "model": "replace-with-model",
+  "max_concurrency": 1,
+  "hourly_cost_usd": 0
+}

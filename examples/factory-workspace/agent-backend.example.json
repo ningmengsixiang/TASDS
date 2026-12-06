@@ -1,0 +1,14 @@
+{
+  "agent_id": "backend-01",
+  "role": "backend",
+  "capabilities": [
+    "python",
+    "api",
+    "database",
+    "unit-test"
+  ],
+  "provider": "replace-with-provider",
+  "model": "replace-with-model",
+  "max_concurrency": 1,
+  "hourly_cost_usd": 0
+}

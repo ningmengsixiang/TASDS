@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Collaboration State",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "policy",
+    "teams",
+    "claims",
+    "reviews",
+    "handoffs",
+    "attempts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "policy": {
+      "type": "object",
+      "required": [
+        "require_claim_for_dispatch",
+        "default_lease_seconds",
+        "max_lease_seconds",
+        "required_review_roles",
+        "automatic_retry"
+      ],
+      "properties": {
+        "require_claim_for_dispatch": {
+          "const": true
+        },
+        "default_lease_seconds": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 3600
+        },
+        "max_lease_seconds": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 3600
+        },
+        "required_review_roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "security_review_for_sensitive_tasks": {
+          "type": "boolean"
+        },
+        "max_attempts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "automatic_retry": {
+          "const": false
+        }
+      }
+    },
+    "teams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "team_id",
+          "name",
+          "member_agent_ids"
+        ],
+        "properties": {
+          "team_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "member_agent_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "coordinator_agent_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "agent_id",
+          "token_sha256",
+          "acquired_at",
+          "heartbeat_at",
+          "expires_at",
+          "lease_seconds"
+        ],
+        "properties": {
+          "agent_id": {
+            "type": "string"
+          },
+          "token_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "acquired_at": {
+            "type": "string"
+          },
+          "heartbeat_at": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "lease_seconds": {
+            "type": "integer",
+            "minimum": 60
+          }
+        }
+      }
+    },
+    "reviews": {
+      "type": "object"
+    },
+    "handoffs": {
+      "type": "object"
+    },
+    "attempts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 1
+      }
+    }
+  }
+}

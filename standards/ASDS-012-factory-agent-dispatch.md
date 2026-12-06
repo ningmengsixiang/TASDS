@@ -51,10 +51,16 @@ python3 scripts/factory.py approve --workspace-dir ./factory-workspace --assignm
 python3 scripts/factory.py dispatch --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001
 ~~~
 
-真正执行需要单独的逐任务确认：
+真实派发前还必须领取协作租约：
 
 ~~~bash
-python3 scripts/factory.py dispatch --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --execute --confirm "DISPATCH PROJECT-A:TASK-001 TO backend-01"
+python3 scripts/collaboration.py claim --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --agent-id backend-01
+~~~
+
+将返回的 claim token 安全存入会话环境变量（例如 `TASDS_CLAIM_TOKEN`），不能提交到仓库或日志。真正执行需要单独的逐任务确认和 claim token：
+
+~~~bash
+python3 scripts/factory.py dispatch --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --agent-id backend-01 --claim-token "$TASDS_CLAIM_TOKEN" --execute --confirm "DISPATCH PROJECT-A:TASK-001 TO backend-01"
 ~~~
 
 工厂层检查 assignment 必须已批准、Agent 必须仍然 active、角色必须匹配、Agent 适配器路径必须与项目 Runtime 配置一致。随后由工厂调用项目 Runtime 的现有执行入口。Runtime 仍要求执行开关、真实适配器、Git 工作区清洁、依赖集成和 G4/G5 证据审计。
@@ -70,7 +76,7 @@ python3 scripts/factory.py dispatch --workspace-dir ./factory-workspace --assign
 - `FAILED`：派发或 Runtime 执行异常；
 - `UNASSIGNED` / `BLOCKED_DEPENDENCY`：没有合适 Agent 或上游条件不满足。
 
-事件追加写入 `.tasds-factory/dispatch-events.jsonl`。该文件用于排查和本地审计，不是签名日志或防篡改审计系统。执行成功不自动合并、不发布、不部署。
+事件追加写入 `.tasds-factory/dispatch-events.jsonl`。该文件用于排查和本地审计，不是签名日志或防篡改审计系统。Runtime G4/G5 通过后，1.9 默认还需经 ASDS-013 定义的独立 QA/Security 复核，才可标记工厂任务 SUCCEEDED。执行成功不自动合并、不发布、不部署。
 
 ## 6. 安全、并发与责任边界
 
@@ -81,7 +87,11 @@ python3 scripts/factory.py dispatch --workspace-dir ./factory-workspace --assign
 5. 失败或 G4/G5 阻塞时保留现场，修复任务与证据后由负责人重新规划审批；不得自动删除分支或工作区。
 6. 工厂层不调用特定模型厂商 API。任何 Provider 接入都必须通过经过审查的 Adapter Protocol 实现。
 
-## 7. 最小验收
+## 7. 与协作引擎的关系
+
+1.9 以上工厂工作区由 ASDS-013 协作租约、共享资源锁、复核角色和人工重试策略补充本规范。真实 dispatch 必须持有有效 claim token；租约失效、角色不匹配或资源冲突均应拒绝派发。
+
+## 8. 最小验收
 
 - 未批准任务不可派发；
 - Agent 未绑定 Adapter、被禁用或角色不匹配时拒绝执行；

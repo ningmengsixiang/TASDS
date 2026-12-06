@@ -26,6 +26,18 @@ jobs:
         run: python scripts/runtime.py --help
       - name: Check Factory Orchestrator CLI
         run: python scripts/factory.py --help
+      - name: Check Multi-Agent Collaboration CLI
+        run: python scripts/collaboration.py --help
+      - name: Smoke-test factory collaboration workspace
+        run: |
+          python scripts/factory.py init --workspace-dir /tmp/tasds-factory
+          python scripts/factory.py register-project --workspace-dir /tmp/tasds-factory --project-dir examples/sample-project/traceability-demo --project-id SAMPLE
+          python scripts/factory.py register-agent --workspace-dir /tmp/tasds-factory --agent-json examples/factory-workspace/agent-backend.example.json
+          python scripts/factory.py register-agent --workspace-dir /tmp/tasds-factory --agent-json examples/factory-workspace/agent-qa.example.json
+          python scripts/factory.py register-agent --workspace-dir /tmp/tasds-factory --agent-json examples/factory-workspace/agent-security.example.json
+          python scripts/collaboration.py team-register --workspace-dir /tmp/tasds-factory --team-json examples/factory-workspace/team-platform.example.json
+          python scripts/factory.py plan --workspace-dir /tmp/tasds-factory
+          python scripts/collaboration.py board --workspace-dir /tmp/tasds-factory
       - name: Check Control Center CLI
         run: python scripts/control_center.py --help
       - name: Build sample project Control Center

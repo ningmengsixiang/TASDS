@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Collaboration Board",
+  "type": "object",
+  "required": [
+    "board_version",
+    "generated_at",
+    "team_count",
+    "active_claim_count",
+    "expired_claim_count",
+    "assignments",
+    "teams"
+  ],
+  "properties": {
+    "board_version": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "team_count": {
+      "type": "integer"
+    },
+    "active_claim_count": {
+      "type": "integer"
+    },
+    "expired_claim_count": {
+      "type": "integer"
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "assignment_id",
+          "project_id",
+          "task_id",
+          "status"
+        ],
+        "properties": {
+          "assignment_id": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "assigned_agent_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "claim_agent_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "claim_expires_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "required_review_roles": {
+            "type": "array"
+          },
+          "reviewed_roles": {
+            "type": "array"
+          },
+          "handoff_count": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "teams": {
+      "type": "array"
+    }
+  }
+}

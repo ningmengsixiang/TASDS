@@ -53,11 +53,15 @@
               "RECOMMENDED",
               "APPROVED",
               "RUNNING",
+              "COLLAB_REVIEW",
+              "BLOCKED_REVIEW",
               "SUCCEEDED",
               "BLOCKED_GATES",
               "FAILED",
               "UNASSIGNED",
-              "BLOCKED_DEPENDENCY"
+              "BLOCKED_DEPENDENCY",
+              "EVIDENCE_PRESENT",
+              "EVIDENCE_MISSING"
             ]
           },
           "recommended_agent_id": {
@@ -89,6 +93,41 @@
           },
           "error": {
             "type": "string"
+          },
+          "task_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "required_review_roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "collaboration_reviews": {
+            "type": "object"
+          },
+          "handoff_agent_id": {
+            "type": "string"
+          },
+          "handoffs": {
+            "type": "array"
+          },
+          "retry_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "retry_approved_by": {
+            "type": "string"
+          },
+          "retry_approved_at": {
+            "type": "string"
+          },
+          "retry_note": {
+            "type": "string"
+          },
+          "reconciled_from_runtime": {
+            "type": "boolean"
           }
         },
         "additionalProperties": true

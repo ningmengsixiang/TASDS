@@ -1,18 +1,53 @@
 {
-  "$schema":"https://json-schema.org/draft/2020-12/schema",
-  "title":"TASDS Factory Dispatch Record 1.8",
-  "type":"object",
-  "required":["assignment_id","agent_id","status"],
-  "properties":{
-    "assignment_id":{"type":"string","minLength":1},
-    "agent_id":{"type":"string","minLength":1},
-    "status":{"enum":["APPROVED","RUNNING","SUCCEEDED","BLOCKED_GATES","FAILED"]},
-    "approved_by":{"type":"string"},
-    "approved_at":{"type":"string"},
-    "dispatch_started_at":{"type":"string"},
-    "dispatch_finished_at":{"type":"string"},
-    "runtime_result":{"type":"object"},
-    "error":{"type":"string"}
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Factory Dispatch Record 1.8",
+  "type": "object",
+  "required": [
+    "assignment_id",
+    "agent_id",
+    "status"
+  ],
+  "properties": {
+    "assignment_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "agent_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "APPROVED",
+        "RUNNING",
+        "COLLAB_REVIEW",
+        "SUCCEEDED",
+        "BLOCKED_GATES",
+        "BLOCKED_REVIEW",
+        "FAILED"
+      ]
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "approved_at": {
+      "type": "string"
+    },
+    "dispatch_started_at": {
+      "type": "string"
+    },
+    "dispatch_finished_at": {
+      "type": "string"
+    },
+    "runtime_result": {
+      "type": "object"
+    },
+    "error": {
+      "type": "string"
+    },
+    "factory_status": {
+      "type": "string"
+    }
   },
-  "additionalProperties":true
+  "additionalProperties": true
 }

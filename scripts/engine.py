@@ -13,7 +13,7 @@ REQ_RE = re.compile(r"^REQ-\d{3,}$")
 AC_RE = re.compile(r"^AC-\d{3,}$")
 TEST_RE = re.compile(r"^TEST-\d{3,}$")
 SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
-ROLES = {"architect", "backend", "frontend", "fullstack", "data", "qa", "security", "devops", "mobile", "docs"}
+ROLES = {"product_manager", "architect", "backend", "frontend", "fullstack", "data", "qa", "security", "devops", "mobile", "docs"}
 
 
 def read_json(path):

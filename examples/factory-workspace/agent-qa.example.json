@@ -1,0 +1,13 @@
+{
+  "agent_id": "qa-01",
+  "role": "qa",
+  "capabilities": [
+    "test-plan",
+    "regression",
+    "acceptance"
+  ],
+  "provider": "replace-with-provider",
+  "model": "replace-with-model",
+  "max_concurrency": 1,
+  "hourly_cost_usd": 0
+}

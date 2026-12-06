@@ -1,0 +1,10 @@
+{
+  "team_id": "platform-delivery",
+  "name": "Platform Delivery Team",
+  "member_agent_ids": [
+    "backend-01",
+    "qa-01",
+    "security-01"
+  ],
+  "coordinator_agent_id": "qa-01"
+}
