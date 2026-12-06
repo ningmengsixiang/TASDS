@@ -38,6 +38,15 @@ jobs:
           python scripts/collaboration.py team-register --workspace-dir /tmp/tasds-factory --team-json examples/factory-workspace/team-platform.example.json
           python scripts/factory.py plan --workspace-dir /tmp/tasds-factory
           python scripts/collaboration.py board --workspace-dir /tmp/tasds-factory
+      - name: Check Distributed Worker Queue CLI
+        run: python scripts/worker_queue.py --help
+      - name: Smoke-test durable queue
+        run: |
+          python scripts/worker_queue.py --db /tmp/tasds-queue.sqlite3 init
+          python scripts/worker_queue.py --db /tmp/tasds-queue.sqlite3 worker-register --worker-id ci-worker --capability python
+          python scripts/worker_queue.py --db /tmp/tasds-queue.sqlite3 enqueue --task-id CI:TASK-001 --project-id CI --payload-json '{"capabilities":["python"]}'
+          python scripts/worker_queue.py --db /tmp/tasds-queue.sqlite3 claim --worker-id ci-worker
+          python scripts/worker_queue.py --db /tmp/tasds-queue.sqlite3 status
       - name: Check Control Center CLI
         run: python scripts/control_center.py --help
       - name: Build sample project Control Center

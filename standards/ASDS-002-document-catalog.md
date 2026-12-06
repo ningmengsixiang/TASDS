@@ -47,3 +47,5 @@
 - Agent Adapter 绑定、逐任务派发批准、Runtime 执行状态和 G4/G5 门禁回收（采用工厂级 Agent 派发时必需）
 
 - 多 Agent 团队、租约、资源锁、交接、复核记录、重试审计和协作看板（采用 TASDS Collaboration Engine 时必需）
+
+- Worker Pool 注册、持久化队列、租约心跳、事件流与过期任务恢复（采用 TASDS 2.0 分布式执行底座时必需）

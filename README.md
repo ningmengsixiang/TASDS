@@ -13,7 +13,7 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 
 ## 仓库结构
 
-- standards/：TASDS 规范正文（ASDS-001 至 ASDS-013）
+- standards/：TASDS 规范正文（ASDS-001 至 ASDS-014）
 - templates/：项目上下文、PRD、架构、UX、SDD、数据/API、安全、TASK、测试、执行证据和验收模板
 - skills/tasds/SKILL.md：完整工程编排 Skill
 - skills/tasds/agent-roles.json：专业 Agent 角色目录
@@ -25,6 +25,7 @@ TASDS（图灵 AI 软件开发标准）是一套面向 AI Agent 的、工具无�
 - scripts/control_center.py：项目阶段、Agent 任务、质量门禁与运行观测的静态控制台
 - scripts/factory.py：多项目注册、Agent 资源目录、任务分配建议、人工审批与受控派发
 - scripts/collaboration.py：团队注册、任务租约、资源冲突锁、跨角色交接、独立复核、人工重试和协作看板
+- scripts/worker_queue.py：SQLite 持久化任务队列、Worker 能力匹配、租约心跳、事件流和过期恢复
 - docs/：多 Agent 协作架构图、时序/状态机和 1.9 运维快速上手手册
 - schemas/：任务与执行证据 JSON Schema
 - tests/：生成器、需求追踪、Runtime、Factory 与多 Agent 协作单元/集成测试
@@ -216,10 +217,24 @@ python3 scripts/collaboration.py board --workspace-dir ./factory-workspace
 
 **并发边界：** 可以同时领取不冲突的任务；当前 Factory 实际 Adapter 派发仍使用工厂级互斥锁串行运行，不宣称已经提供并行 Worker 池。详见 `standards/ASDS-013-multi-agent-collaboration.md`、`docs/architecture/multi-agent-collaboration-engine.md`、`docs/operations/factory-quickstart-1.9.md` 和 `templates/engineering/collaboration-runbook.md`。
 
+## 12. TASDS Distributed Agent Execution Platform（2.0.0）
+
+2.0.0 增加标准库 SQLite Worker Queue，提供持久化入队、能力匹配领取、并发额度、限时租约、心跳、事件查询和过期恢复。详见 ASDS-014 与 docs/operations/distributed-execution-2.0.md。
+
+~~~bash
+python3 scripts/worker_queue.py --db .tasds-factory/queue.sqlite3 init
+python3 scripts/worker_queue.py --db .tasds-factory/queue.sqlite3 worker-register --worker-id worker-01 --capability python --max-concurrency 2
+python3 scripts/worker_queue.py --db .tasds-factory/queue.sqlite3 enqueue --task-id PROJECT-A:TASK-001 --project-id PROJECT-A --payload-json '{"capabilities":["python"],"tasds_task_id":"TASK-001"}'
+python3 scripts/worker_queue.py --db .tasds-factory/queue.sqlite3 claim --worker-id worker-01
+python3 scripts/worker_queue.py --db .tasds-factory/queue.sqlite3 status
+~~~
+
+此版本是单主机持久化队列与 Worker 协议底座；没有远程 Worker 服务、自动进程监督、WebSocket 推送或内置模型厂商连接器。Worker 必须调用既有 Runtime，队列状态不能替代 G4/G5 或人工发布批准。
+
 ## 自动化边界
 
 engine.py 只规划任务并审计证据，不调用模型 API，也不执行 TASK 中的 shell 命令。runtime.py 只调用用户明确配置的适配器；真实执行必须同时启用配置、通过 Factory 审批、持有有效协作租约、传入 --execute 和精确确认口令。Runtime 从 Git 提取分支、commit 和 changed_files，但不会验证证据 URL 内容、证明审查者身份或替代独立 CI 测试。Git worktree 不是 OS 安全沙箱。Runtime 不自动合并、发布或部署。G4/G5 PASS 仍不等于 G6 发布批准。
 
 ## 版本
 
-当前版本：TASDS 1.9.0。新增团队与角色协作、带租约的领取和资源锁、跨角色交接、独立复核、人工重试以及协作看板。
+当前版本：TASDS 2.0.0。新增 SQLite 持久化 Worker 队列、能力匹配、租约心跳、事件日志和过期恢复。
