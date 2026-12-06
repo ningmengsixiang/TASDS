@@ -1,1 +1,74 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["schema_version","projects","agents","policies"],"properties":{"schema_version":{"type":"string"},"projects":{"type":"array"},"agents":{"type":"array"},"policies":{"type":"object","properties":{"auto_dispatch":{"const":false},"human_approval_required":{"const":true}}}}}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Factory Registry",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "projects",
+    "agents",
+    "policies"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string"
+    },
+    "tasds_version": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string"
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "project_id",
+          "path",
+          "status"
+        ],
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "registered_at": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "agents": {
+      "type": "array",
+      "items": {
+        "$ref": "factory-agent-profile.schema.json"
+      }
+    },
+    "policies": {
+      "type": "object",
+      "required": [
+        "auto_dispatch",
+        "human_approval_required"
+      ],
+      "properties": {
+        "auto_dispatch": {
+          "const": false
+        },
+        "human_approval_required": {
+          "const": true
+        }
+      }
+    }
+  }
+}

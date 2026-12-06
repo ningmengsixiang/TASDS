@@ -1,1 +1,98 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["plan_version","generated_at","dispatch_enabled","human_approval_required","assignments"],"properties":{"plan_version":{"type":"string"},"dispatch_enabled":{"const":false},"human_approval_required":{"const":true},"assignments":{"type":"array"}}}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Factory Assignment Plan 1.8",
+  "type": "object",
+  "required": [
+    "plan_version",
+    "generated_at",
+    "dispatch_enabled",
+    "human_approval_required",
+    "assignments"
+  ],
+  "properties": {
+    "plan_version": {
+      "type": "string"
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "dispatch_enabled": {
+      "const": false
+    },
+    "human_approval_required": {
+      "const": true
+    },
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "assignment_id",
+          "project_id",
+          "task_id",
+          "status"
+        ],
+        "properties": {
+          "assignment_id": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "owner_role": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "RECOMMENDED",
+              "APPROVED",
+              "RUNNING",
+              "SUCCEEDED",
+              "BLOCKED_GATES",
+              "FAILED",
+              "UNASSIGNED",
+              "BLOCKED_DEPENDENCY"
+            ]
+          },
+          "recommended_agent_id": {
+            "type": "string"
+          },
+          "candidate_agent_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "assigned_agent_id": {
+            "type": "string"
+          },
+          "approved_by": {
+            "type": "string"
+          },
+          "approved_at": {
+            "type": "string"
+          },
+          "dispatch_started_at": {
+            "type": "string"
+          },
+          "dispatch_finished_at": {
+            "type": "string"
+          },
+          "runtime_result": {
+            "type": "object"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  }
+}

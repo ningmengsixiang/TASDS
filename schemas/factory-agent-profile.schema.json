@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TASDS Factory Agent Profile 1.8",
+  "type": "object",
+  "required": [
+    "agent_id",
+    "role",
+    "capabilities",
+    "provider",
+    "model",
+    "max_concurrency",
+    "hourly_cost_usd"
+  ],
+  "properties": {
+    "agent_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "type": "string",
+      "minLength": 1
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "provider": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1
+    },
+    "max_concurrency": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "hourly_cost_usd": {
+      "type": "number",
+      "minimum": 0
+    },
+    "adapter_executable": {
+      "type": "string",
+      "pattern": "^/"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "disabled"
+      ]
+    },
+    "registered_at": {
+      "type": "string"
+    },
+    "adapter_bound_at": {
+      "type": "string"
+    }
+  },
+  "not": {
+    "anyOf": [
+      {
+        "required": [
+          "api_key"
+        ]
+      },
+      {
+        "required": [
+          "apiKey"
+        ]
+      },
+      {
+        "required": [
+          "token"
+        ]
+      },
+      {
+        "required": [
+          "access_token"
+        ]
+      },
+      {
+        "required": [
+          "refresh_token"
+        ]
+      },
+      {
+        "required": [
+          "secret"
+        ]
+      },
+      {
+        "required": [
+          "password"
+        ]
+      },
+      {
+        "required": [
+          "credentials"
+        ]
+      }
+    ]
+  },
+  "additionalProperties": false
+}

@@ -158,6 +158,18 @@ python3 scripts/quality.py report --project-dir . --strict
 
 多项目工作区使用 scripts/factory.py 注册项目和 Agent，生成分配建议并由负责人审批。先运行 init、register-project、register-agent、plan；仅 RECOMMENDED 可审批，确认短语必须为 APPROVE PROJECT-ID:TASK-001。可用 report/dashboard 生成跨项目组合视图。本版不调用模型、不派发、不执行代码；证据文件存在不代表 G4/G5 通过，登记费率不代表实际成本。
 
+### TASDS Factory Agent Dispatch 1.8.0
+
+工厂 Agent 派发必须复用各项目已有的 Runtime；不要直接执行 Provider 命令或绕开 Runtime。
+
+1. 使用 factory.py bind-adapter 将已审查的绝对可执行文件绑定到 Agent Profile。
+2. 在目标项目初始化 Runtime；负责人显式配置 execution.enabled=true 和与 Profile 一致的 Adapter 路径，并运行 runtime.py prepare。
+3. 负责人审批 PROJECT-ID:TASK-ID 并指定 Agent。
+4. 先运行 factory.py dispatch Dry-run，再逐任务使用 --execute 和精确口令 DISPATCH PROJECT-ID:TASK-ID TO AGENT-ID。
+5. 核验 Runtime 的 G4/G5 门禁和 factory dispatch-events；失败/阻塞不得标记完成。
+
+当前为单派发锁的串行流程；max_concurrency 仅参与规划。Runtime Adapter 必须运行在低权限隔离环境中；Git worktree 不是 OS 沙箱。Factory 不保存密钥、不自动合并或发布。
+
 ### TASDS Control Center 1.6.0
 
 为负责人生成项目只读驾驶舱：

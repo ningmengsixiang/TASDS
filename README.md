@@ -150,10 +150,28 @@ python3 scripts/factory.py approve --workspace-dir ./factory-workspace --assignm
 
 本版只提供注册、规划与人工审批记录，不调用模型、不自动派发或执行代码。证据文件计数不等于 G4/G5 通过，登记费率不等于真实成本。详见 ASDS-011。
 
+## 10. TASDS 工厂 Agent 受控派发（1.8.0）
+
+先给 Agent Profile 绑定经过审查的适配器可执行文件：
+
+~~~bash
+python3 scripts/factory.py bind-adapter --workspace-dir ./factory-workspace --agent-id backend-01 --adapter-executable /absolute/path/to/agent-adapter
+~~~
+
+在目标项目初始化并配置 Runtime，确认 execution.enabled=true 且 Runtime Adapter 路径与 Agent Profile 完全一致，然后运行 runtime.py prepare。审批后先预览，再逐 TASK 派发：
+
+~~~bash
+python3 scripts/factory.py approve --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --agent-id backend-01 --approver owner --confirm "APPROVE PROJECT-A:TASK-001"
+python3 scripts/factory.py dispatch --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001
+python3 scripts/factory.py dispatch --workspace-dir ./factory-workspace --assignment-id PROJECT-A:TASK-001 --execute --confirm "DISPATCH PROJECT-A:TASK-001 TO backend-01"
+~~~
+
+只有 Runtime 返回 succeeded 且 G4/G5 均 PASS，工厂分配状态才会标为 SUCCEEDED。本版本串行派发，不自动合并、发布或部署。详见 ASDS-012。
+
 ## 自动化边界
 
 engine.py 只规划任务并审计证据，不调用模型 API，也不执行 TASK 中的 shell 命令。runtime.py 只调用用户明确配置的适配器；真实执行必须同时启用配置、传入 --execute 和精确确认口令。Runtime 从 Git 提取分支、commit 和 changed_files，但不会验证证据 URL 内容、证明审查者身份或替代独立 CI 测试。Git worktree 不是 OS 安全沙箱。Runtime 不自动合并、发布或部署。G4/G5 PASS 仍不等于 G6 发布批准。
 
 ## 版本
 
-当前版本：TASDS 1.7.0。新增多项目工厂注册中心、Agent 资源目录、人工审批的任务分配规划和跨项目组合视图。
+当前版本：TASDS 1.8.0。新增基于项目 Runtime 的工厂级人工审批派发、Agent Adapter 绑定、派发状态和 G4/G5 结果回收。
